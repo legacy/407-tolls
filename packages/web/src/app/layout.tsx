@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { getRateYear, getCalendarYear } from "@407-tolls/core";
+import { getRateYear, getCalendarYear, getRateNotice } from "@407-tolls/core";
 import { RateYearRollover } from "@/components/rate-year-rollover";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
@@ -7,6 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Header } from "@/components/ui/header";
 import { Footer } from "@/components/ui/footer";
 import { BASE_URL } from "@/lib/constants";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import "./globals.css";
 
 const inter = Inter({
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const now = Date.now();
   const rateYear = getRateYear(now);
   const calendarYear = getCalendarYear(now);
+  const notice = isFeatureEnabled("upcomingRateNotice") ? getRateNotice(now) : undefined;
 
   return (
     <html lang="en" className={inter.className}>
@@ -54,8 +56,32 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <RateYearRollover
           renderedYear={rateYear}
           renderedCalendarYear={calendarYear}
+          nextNoticeAt={notice && !notice.visible ? notice.startsAt : undefined}
         />
         <Header rateYear={rateYear} />
+        {rateYear < calendarYear && (
+          <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
+            <aside
+              aria-labelledby="missing-schedule-heading"
+              className="flex flex-col items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+            >
+              <div>
+                <h2 id="missing-schedule-heading" className="text-sm font-semibold leading-5 text-amber-950">
+                  {calendarYear} rates aren’t loaded yet
+                </h2>
+                <p className="mt-0.5 text-sm leading-5 text-amber-900">
+                  Estimates use {rateYear} rates. Your actual toll may differ.
+                </p>
+              </div>
+              <a
+                href="https://www.407etr.com/en/rates"
+                className="shrink-0 rounded-md text-sm font-semibold text-amber-950 underline decoration-amber-400 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-700"
+              >
+                View official rates <span aria-hidden="true">↗</span>
+              </a>
+            </aside>
+          </div>
+        )}
         {children}
         <Footer />
         <Analytics />
