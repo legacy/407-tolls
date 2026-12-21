@@ -17,7 +17,7 @@ export function buildTripInput(routeParam: string, query: Query) {
   });
   if (!resolved.ok) return null;
   const timeSlot = parseTimeSlot(
-    getString(query, "time", "7am"),
+    getString(query, "slot", getString(query, "time", "7am")),
     getString(query, "day", "weekday"),
   );
 
