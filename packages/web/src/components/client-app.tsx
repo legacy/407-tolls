@@ -20,7 +20,6 @@ import { TollBreakdownView } from "./results/toll-breakdown";
 import { TimeChart } from "./results/time-chart";
 import { CommuteBreakdown } from "./results/commute-breakdown";
 import { NearbyComparisonView } from "./results/nearby-comparison";
-import { FreeSectionCallout } from "./results/free-section-callout";
 import { Card } from "./ui/card";
 
 export function ClientApp({
@@ -155,8 +154,6 @@ export function ClientApp({
 
   return (
     <div className="space-y-6">
-      <FreeSectionCallout />
-
       {gantries.length > 0 && (
         <Card>
           <div className="p-1">
