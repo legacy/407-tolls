@@ -1,15 +1,5 @@
-import type { WeekdaySlot, WeekendSlot } from "../types";
-
-export const WEEKDAY_SLOT_LABELS: Readonly<Record<WeekdaySlot, string>> = {
-  "5am": "5:00am - 7:00am",
-  "7am": "7:00am - 9:30am",
-  "930am": "9:30am - 10:30am",
-  "1030am": "10:30am - 2:30pm",
-  "230pm": "2:30pm - 3:30pm",
-  "330pm": "3:30pm - 6:00pm",
-  "6pm": "6:00pm - 9:00pm",
-  "9pm": "9:00pm - 5:00am",
-};
+import type { RateYear, WeekdaySlot, WeekendSlot } from "../types";
+import { getRateSchedule } from "./rate-year";
 
 export const WEEKEND_SLOT_LABELS: Readonly<Record<WeekendSlot, string>> = {
   "830am": "8:30am - 10:00am",
@@ -17,3 +7,17 @@ export const WEEKEND_SLOT_LABELS: Readonly<Record<WeekendSlot, string>> = {
   "7pm": "7:00pm - 9:00pm",
   "9pm": "9:00pm - 8:30am",
 };
+
+function formatMinute(minute: number): string {
+  const hour = Math.floor(minute / 60);
+  return `${hour % 12 || 12}:${String(minute % 60).padStart(2, "0")}${hour < 12 ? "am" : "pm"}`;
+}
+
+export function getWeekdaySlotLabel(slot: WeekdaySlot, rateYear: RateYear): string {
+  const { weekdayWindows } = getRateSchedule(rateYear);
+  const index = weekdayWindows.findIndex(([, windowSlot]) => windowSlot === slot);
+  if (index === -1) return slot;
+  const [start] = weekdayWindows[index]!;
+  const [end] = weekdayWindows[(index + 1) % weekdayWindows.length]!;
+  return `${formatMinute(start)} - ${formatMinute(end)}`;
+}

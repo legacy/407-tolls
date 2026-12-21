@@ -61,7 +61,7 @@ function VehicleOption({
   selected,
   onSelect,
 }: {
-  vehicleClass: VehicleClass;
+  vehicleClass: Pick<VehicleClass, "id" | "name" | "description">;
   selected: boolean;
   onSelect: () => void;
 }) {

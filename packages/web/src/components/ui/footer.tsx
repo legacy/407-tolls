@@ -9,7 +9,7 @@ export function Footer() {
             rel="noopener noreferrer"
             className="text-slate-500 hover:text-blue-600 transition-colors"
           >
-            2026 Rates
+            Official rates and fees
           </a>
           <span className="hidden sm:block h-3 w-px bg-slate-200" />
           <span>Not affiliated with 407 ETR</span>

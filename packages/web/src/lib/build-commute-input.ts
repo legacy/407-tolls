@@ -2,7 +2,7 @@ import type { WeekdaySlot, WeekendSlot, CommuteInput } from "@407-tolls/core";
 import type { Query } from "@/lib/types";
 import { buildRouteInput } from "@/lib/load-toll-points";
 import {
-  VALID_WEEKDAY_SLOTS,
+  validWeekdaySlots,
   VALID_WEEKEND_SLOTS,
   parseSlot,
   parseDays,
@@ -25,7 +25,7 @@ export function buildCommuteInput(query: Query, transponder: boolean, entryId: s
   const days = parseDays(getString(query, "days", "1,2,3,4,5"));
   const goSlot = parseSlot(
     getString(query, "departure", "7am"),
-    VALID_WEEKDAY_SLOTS,
+    validWeekdaySlots(),
     "7am",
   ) as WeekdaySlot;
   const wkndGoSlot = parseSlot(
@@ -44,7 +44,7 @@ export function buildCommuteInput(query: Query, transponder: boolean, entryId: s
             dayType: "weekday",
             slot: parseSlot(
               getString(query, "return", "330pm"),
-              VALID_WEEKDAY_SLOTS,
+              validWeekdaySlots(),
               "330pm",
             ) as WeekdaySlot,
           },

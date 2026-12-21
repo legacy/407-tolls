@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { getRateYear, getCalendarYear } from "@407-tolls/core";
+import { RateYearRollover } from "@/components/rate-year-rollover";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -11,6 +13,9 @@ const inter = Inter({
   subsets: ["latin"],
   display: "swap",
 });
+
+// Render the applicable schedule at request time, including on New Year’s Day.
+export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -39,10 +44,18 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const now = Date.now();
+  const rateYear = getRateYear(now);
+  const calendarYear = getCalendarYear(now);
+
   return (
     <html lang="en" className={inter.className}>
       <body className="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900">
-        <Header />
+        <RateYearRollover
+          renderedYear={rateYear}
+          renderedCalendarYear={calendarYear}
+        />
+        <Header rateYear={rateYear} />
         {children}
         <Footer />
         <Analytics />

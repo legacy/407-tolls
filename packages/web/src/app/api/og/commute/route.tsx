@@ -1,3 +1,4 @@
+import { getRateCacheHeaders } from "@/lib/cache";
 import { ImageResponse } from "next/og";
 import { computeCommuteEstimate } from "@407-tolls/core";
 import { resolveSlugRoute } from "@/lib/slugs";
@@ -103,6 +104,6 @@ export async function GET(req: Request) {
       ]}
       ctaText="Calculate your commute →"
     />,
-    { ...OG_SIZE, fonts },
+    { ...OG_SIZE, fonts, headers: getRateCacheHeaders() },
   );
 }

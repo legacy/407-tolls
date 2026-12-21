@@ -1,6 +1,7 @@
 import type {
   VehicleClass,
   VehicleClassId,
+  VehicleRates,
   RateKey,
   DayType,
   Direction,
@@ -8,28 +9,58 @@ import type {
   WeekendSlot,
   Zone,
 } from "../types";
-import { light } from "./vehicles/light";
-import { motorcycle } from "./vehicles/motorcycle";
-import { medium } from "./vehicles/medium";
-import { heavySingle } from "./vehicles/heavy-single";
-import { heavyMulti } from "./vehicles/heavy-multi";
+import type { RateYear } from "../types";
+import { getRateSchedule, getRateYear } from "./rate-year";
 
-export const RATE_YEAR = 2026;
+const vehicleMetadata = {
+  motorcycle: {
+    id: "motorcycle",
+    apiId: 1,
+    name: "Motorcycle",
+    description: "Two or three-wheeled motor vehicles.",
+    hasTransponderOption: false,
+  },
+  light: {
+    id: "light",
+    apiId: 2,
+    name: "Light Vehicle",
+    description: "Cars, vans, SUVs, small pick-up trucks (under 5,000 kg).",
+    hasTransponderOption: true,
+  },
+  medium: {
+    id: "medium",
+    apiId: 3,
+    name: "Medium Vehicle",
+    description: "Sprinter vans, large pick-up trucks and SUVs, trucks and vans towing a trailer (under 5,000 kg).",
+    hasTransponderOption: true,
+  },
+  heavy_single: {
+    id: "heavy_single",
+    apiId: 4,
+    name: "Heavy Single-Unit",
+    description: "Buses, trucks, tractors (over 5,000 kg).",
+    hasTransponderOption: true,
+  },
+  heavy_multi: {
+    id: "heavy_multi",
+    apiId: 6,
+    name: "Heavy Multi-Unit",
+    description: "Trucks and tractors with trailers (over 5,000 kg).",
+    hasTransponderOption: true,
+  },
+} satisfies Record<VehicleClassId, Omit<VehicleClass, keyof VehicleRates>>;
 
-const registry = new Map<VehicleClassId, VehicleClass>([
-  ["motorcycle", motorcycle],
-  ["light", light],
-  ["medium", medium],
-  ["heavy_single", heavySingle],
-  ["heavy_multi", heavyMulti],
-]);
+export const VEHICLE_CLASSES = Object.values(vehicleMetadata);
 
-export const VEHICLE_CLASSES: readonly VehicleClass[] = [...registry.values()];
-
-export function getVehicleClass({ id }: { id: VehicleClassId }): VehicleClass {
-  const vc = registry.get(id);
-  if (!vc) throw new Error(`Unknown vehicle class: ${id}`);
-  return vc;
+export function getVehicleClass({
+  id,
+  rateYear = getRateYear(),
+}: {
+  id: VehicleClassId;
+  rateYear?: RateYear;
+}): VehicleClass {
+  if (!Object.hasOwn(vehicleMetadata, id)) throw new Error(`Unknown vehicle class: ${id}`);
+  return { ...vehicleMetadata[id], ...getRateSchedule(rateYear).vehicles[id] };
 }
 
 export function buildRateKey({

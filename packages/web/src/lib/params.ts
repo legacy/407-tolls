@@ -6,7 +6,7 @@ import type {
   TripType,
   VehicleClassId,
 } from "@407-tolls/core";
-import { VehicleClassIdSchema } from "@407-tolls/core";
+import { getRateYear, getWeekdaySlots, WEEKEND_SLOTS, VehicleClassIdSchema } from "@407-tolls/core";
 import type { TollQueryParams, CommuteQueryParams } from "./types";
 import { buildSlugRoute } from "./slugs";
 
@@ -29,24 +29,18 @@ export function getString(
   return typeof val === "string" ? val : fallback;
 }
 
-export const VALID_WEEKDAY_SLOTS = new Set<string>([
-  "5am",
-  "7am",
-  "930am",
-  "1030am",
-  "230pm",
-  "330pm",
-  "6pm",
-  "9pm",
-]);
-export const VALID_WEEKEND_SLOTS = new Set<string>(["830am", "10am", "7pm", "9pm"]);
+export function validWeekdaySlots(): Set<string> {
+  return new Set(getWeekdaySlots(getRateYear()));
+}
+
+export const VALID_WEEKEND_SLOTS = new Set<string>(WEEKEND_SLOTS);
 
 export function parseTimeSlot(time: string, day: string): ResolvedTimeSlot {
   if (day === "weekend") {
     const slot = (VALID_WEEKEND_SLOTS.has(time) ? time : "10am") as WeekendSlot;
     return { dayType: "weekend_or_holiday", slot };
   }
-  const slot = (VALID_WEEKDAY_SLOTS.has(time) ? time : "7am") as WeekdaySlot;
+  const slot = (validWeekdaySlots().has(time) ? time : "7am") as WeekdaySlot;
   return { dayType: "weekday", slot };
 }
 

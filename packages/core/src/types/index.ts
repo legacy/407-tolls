@@ -26,6 +26,7 @@ export const WEEKDAY_SLOTS = [
   "7am",
   "930am",
   "1030am",
+  "1230pm",
   "230pm",
   "330pm",
   "6pm",
@@ -116,16 +117,19 @@ export const VehicleClassIdSchema = z.enum([
 ]);
 export type VehicleClassId = z.infer<typeof VehicleClassIdSchema>;
 
-export interface VehicleClass {
+export interface VehicleRates {
+  rates: Readonly<Partial<Record<RateKey, number>>>;
+  tripChargeCents: number;
+  cameraChargeCents: number;
+  monthlyAccountFeeCents: number;
+}
+
+export interface VehicleClass extends VehicleRates {
   id: VehicleClassId;
   apiId: number;
   name: string;
   description: string;
-  rates: Readonly<Record<RateKey, number>>;
   hasTransponderOption: boolean;
-  tripChargeCents: number;
-  cameraChargeCents: number;
-  monthlyAccountFeeCents: number;
 }
 
 export const TollInputSchema = z.object({
@@ -155,7 +159,11 @@ export const ZoneTollDetailSchema = z.object({
 });
 export type ZoneTollDetail = z.infer<typeof ZoneTollDetailSchema>;
 
+export const RateYearSchema = z.union([z.literal(2026), z.literal(2027)]);
+export type RateYear = z.infer<typeof RateYearSchema>;
+
 export const TollBreakdownSchema = z.object({
+  rateYear: RateYearSchema,
   totalCents: z.number(),
   tollCents: z.number(),
   tripChargeCents: z.number(),
@@ -304,6 +312,7 @@ export const CommuteInputSchema = z.discriminatedUnion("tripType", [
 export type CommuteInput = z.infer<typeof CommuteInputSchema>;
 
 export const CommuteEstimateSchema = z.object({
+  rateYear: RateYearSchema,
   weekdayGoCostCents: z.number(),
   weekdayReturnCostCents: z.number(),
   weekendGoCostCents: z.number(),

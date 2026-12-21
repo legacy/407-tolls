@@ -23,7 +23,7 @@ Rates come from the official 407 ETR rate charts. Distances and zone boundaries 
 
 - **Core:** TypeScript toll calculation with Zod schemas, cached breakdowns
 - **Web:** Next.js 15 App Router, Tailwind CSS, MapLibre GL
-- **Data:** 41 interchanges, 12 zones, 288 rates per vehicle class
+- **Data:** 41 interchanges, 12 zones, rates organized by published schedule
 - **Deploy:** Vercel
 
 ## Run locally
@@ -49,4 +49,4 @@ This project is open source. Bug reports, rate corrections, and feature PRs are 
 
 ## Disclaimer
 
-Not affiliated with 407 ETR. Estimates based on published 2026 rates. Actual charges may vary.
+Not affiliated with 407 ETR. Estimates use the latest published schedule available in the calculator. Actual charges may vary.

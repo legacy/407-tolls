@@ -1,3 +1,4 @@
+import type { RateYear } from "../types";
 import type {
   VehicleClass,
   DayType,
@@ -10,20 +11,28 @@ import type {
   TollBreakdown,
   ZoneTollDetail,
 } from "../types";
-import { WEEKDAY_SLOTS, WEEKEND_SLOTS } from "../types";
-import { getVehicleClass, buildRateKey } from "../rates";
+import { WEEKEND_SLOTS } from "../types";
+import { getVehicleClass, buildRateKey, getRateYear, getWeekdaySlots } from "../rates";
 import { computeZoneDistances } from "./compute-zone-distances";
 
 const cache = new Map<string, TollBreakdown[]>();
 
-function cacheKey(input: RouteInput): string {
-  return `${input.vehicleClassId}:${input.entryKm}:${input.exitKm}:${input.direction}:${
-    input.hasTransponder ? 1 : 0
-  }`;
+function cacheKey(input: RouteInput, rateYear: RateYear): string {
+  return [
+    rateYear,
+    input.vehicleClassId,
+    input.entryZone,
+    input.entryKm,
+    input.exitZone,
+    input.exitKm,
+    input.direction,
+    input.hasTransponder ? 1 : 0,
+  ].join(":");
 }
 
 function buildBreakdown({
   vehicleClass,
+  rateYear,
   zones,
   direction,
   dayType,
@@ -31,6 +40,7 @@ function buildBreakdown({
   hasTransponder,
 }: {
   vehicleClass: VehicleClass;
+  rateYear: RateYear;
   zones: Array<{ zone: Zone; distanceKm: number }>;
   direction: Direction;
   dayType: DayType;
@@ -59,6 +69,7 @@ function buildBreakdown({
   const appliedCameraCharge = hasTransponder ? 0 : vehicleClass.cameraChargeCents;
 
   return {
+    rateYear,
     totalCents: tollCents + vehicleClass.tripChargeCents + appliedCameraCharge,
     tollCents,
     tripChargeCents: vehicleClass.tripChargeCents,
@@ -69,20 +80,21 @@ function buildBreakdown({
   } as TollBreakdown;
 }
 
-export function getAllBreakdowns(input: RouteInput): TollBreakdown[] {
-  const key = cacheKey(input);
+export function getAllBreakdowns(input: RouteInput, rateYear = getRateYear()): TollBreakdown[] {
+  const key = cacheKey(input, rateYear);
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const vehicleClass = getVehicleClass({ id: input.vehicleClassId });
+  const vehicleClass = getVehicleClass({ id: input.vehicleClassId, rateYear });
   const { direction, hasTransponder } = input;
   const zones = computeZoneDistances(input);
-  const shared = { vehicleClass, zones, direction, hasTransponder };
+  const shared = { vehicleClass, rateYear, zones, direction, hasTransponder };
 
-  const breakdowns: TollBreakdown[] = new Array(WEEKDAY_SLOTS.length + WEEKEND_SLOTS.length);
+  const weekdaySlots = getWeekdaySlots(rateYear);
+  const breakdowns: TollBreakdown[] = new Array(weekdaySlots.length + WEEKEND_SLOTS.length);
   let idx = 0;
 
-  for (const slot of WEEKDAY_SLOTS) {
+  for (const slot of weekdaySlots) {
     breakdowns[idx++] = buildBreakdown({ ...shared, dayType: "weekday", slot });
   }
   for (const slot of WEEKEND_SLOTS) {

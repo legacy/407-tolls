@@ -4,7 +4,7 @@ import type { WeekdaySlot, WeekendSlot, CommuteSchedule } from "@407-tolls/core"
 import { buildRouteInput } from "@/lib/load-toll-points";
 import { interchanges } from "@/data";
 import {
-  VALID_WEEKDAY_SLOTS,
+  validWeekdaySlots,
   VALID_WEEKEND_SLOTS,
   requireParam,
   getParam,
@@ -13,7 +13,7 @@ import {
   parseTripType,
   parseVehicleClass,
 } from "@/lib/params";
-import { API_CACHE_HEADERS } from "@/lib/cache";
+import { getRateCacheHeaders } from "@/lib/cache";
 
 export async function GET(req: Request) {
   try {
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     }
 
     const tripType = parseTripType(getParam(url, "tripType", "round_trip"));
-    const goSlot = parseSlot(getParam(url, "departure", "7am"), VALID_WEEKDAY_SLOTS, "7am");
+    const goSlot = parseSlot(getParam(url, "departure", "7am"), validWeekdaySlots(), "7am");
     const wkndGoSlot = parseSlot(
       getParam(url, "weekendDeparture", "10am"),
       VALID_WEEKEND_SLOTS,
@@ -55,7 +55,7 @@ export async function GET(req: Request) {
               dayType: "weekday",
               slot: parseSlot(
                 getParam(url, "return", "330pm"),
-                VALID_WEEKDAY_SLOTS,
+                validWeekdaySlots(),
                 "330pm",
               ) as WeekdaySlot,
             },
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
       schedule,
     });
 
-    return NextResponse.json({ estimate, nearby }, { headers: API_CACHE_HEADERS });
+    return NextResponse.json({ estimate, nearby }, { headers: getRateCacheHeaders() });
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

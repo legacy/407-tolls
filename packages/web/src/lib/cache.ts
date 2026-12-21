@@ -1,4 +1,15 @@
-// API responses are fresh for 1 hour, then served stale for up to 1 day while revalidating.
-export const API_CACHE_HEADERS = {
-  "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
-} as const;
+import { getNextRateSchedule } from "@407-tolls/core";
+
+const freshSeconds = 3600;
+const staleSeconds = 86400;
+
+export function getRateCacheHeaders() {
+  const now = Date.now();
+  const next = getNextRateSchedule(now);
+  const untilChange = next ? next.effectiveAt - now : Infinity;
+  return {
+    "Cache-Control": untilChange > 0 && untilChange <= (freshSeconds + staleSeconds) * 1000
+      ? "no-store"
+      : `public, max-age=${freshSeconds}, stale-while-revalidate=${staleSeconds}`,
+  };
+}

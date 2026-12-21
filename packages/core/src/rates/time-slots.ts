@@ -1,22 +1,12 @@
-import type { ResolvedTimeSlot, WeekdaySlot, WeekendSlot } from "../types";
+import type { ResolvedTimeSlot, WeekendSlot } from "../types";
 import { getDayType } from "./holidays";
+import { getRateSchedule, getRateYear, TOLL_TIME_ZONE } from "./rate-year";
 
-const WEEKDAY_BOUNDARIES: ReadonlyArray<readonly [number, WeekdaySlot]> = [
-  [300, "5am"],     // 5:00
-  [420, "7am"],     // 7:00
-  [570, "930am"],   // 9:30
-  [630, "1030am"],  // 10:30
-  [870, "230pm"],   // 14:30
-  [930, "330pm"],   // 15:30
-  [1080, "6pm"],    // 18:00
-  [1260, "9pm"],    // 21:00
-];
-
-const WEEKEND_BOUNDARIES: ReadonlyArray<readonly [number, WeekendSlot]> = [
-  [510, "830am"],   // 8:30
-  [600, "10am"],    // 10:00
-  [1140, "7pm"],    // 19:00
-  [1260, "9pm"],    // 21:00
+const WEEKEND_BOUNDARIES: ReadonlyArray<readonly [minutesAfterMidnight: number, slot: WeekendSlot]> = [
+  [8 * 60 + 30, "830am"],
+  [10 * 60, "10am"],
+  [19 * 60, "7pm"],
+  [21 * 60, "9pm"],
 ];
 
 /**
@@ -46,12 +36,26 @@ function findSlot<T>(boundaries: ReadonlyArray<readonly [number, T]>, minutes: n
   return boundaries[result]![1];
 }
 
+const torontoTime = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TOLL_TIME_ZONE,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  hourCycle: "h23",
+});
+
 export function resolveTimeSlot(date: Date): ResolvedTimeSlot {
-  const minutes = date.getHours() * 60 + date.getMinutes();
-  const dayType = getDayType(date);
+  const parts = torontoTime.formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((entry) => entry.type === type)?.value);
+  const minutes = part("hour") * 60 + part("minute");
+  const dayType = getDayType(new Date(part("year"), part("month") - 1, part("day"), 12));
 
   if (dayType === "weekend_or_holiday") {
     return { dayType, slot: findSlot(WEEKEND_BOUNDARIES, minutes, "9pm") };
   }
-  return { dayType, slot: findSlot(WEEKDAY_BOUNDARIES, minutes, "9pm") };
+  const { weekdayWindows } = getRateSchedule(getRateYear(date.getTime()));
+  return { dayType, slot: findSlot(weekdayWindows, minutes, "9pm") };
 }

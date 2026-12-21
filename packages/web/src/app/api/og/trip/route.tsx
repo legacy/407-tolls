@@ -1,3 +1,4 @@
+import { getRateCacheHeaders } from "@/lib/cache";
 import { ImageResponse } from "next/og";
 import { calculateToll, getVehicleClass } from "@407-tolls/core";
 import { buildTripInput } from "@/lib/build-trip-input";
@@ -68,6 +69,6 @@ export async function GET(req: Request) {
       pills={[`${totalKm.toFixed(1)} km`, `${zoneCount} zones`, vehicleClass.name, formatTimeSlot(trip.timeSlot.slot)]}
       ctaText="Calculate your toll →"
     />,
-    { ...OG_SIZE, fonts },
+    { ...OG_SIZE, fonts, headers: getRateCacheHeaders() },
   );
 }

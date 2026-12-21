@@ -14,7 +14,15 @@ import type {
   WeekdaySlot,
   WeekendSlot,
 } from "@407-tolls/core";
-import { getVehicleClass } from "@407-tolls/core";
+import {
+  getRateYear,
+  getVehicleClass,
+  getWeekdaySlotLabel,
+  getWeekdaySlots,
+  resolveTimeSlot,
+  WEEKEND_SLOT_LABELS,
+  WEEKEND_SLOTS,
+} from "@407-tolls/core";
 import { Card, CardBody } from "../ui/card";
 import { SearchableSelect } from "../ui/searchable-select";
 import { StyledSelect } from "../ui/styled-select";
@@ -30,41 +38,10 @@ import {
 import { useLocalStorage } from "@/lib/use-local-storage";
 import { buildRouteInput } from "@/lib/load-toll-points";
 
-const WEEKDAY_TIME_OPTIONS = [
-  { value: "5am", label: "5:00am - 7:00am" },
-  { value: "7am", label: "7:00am - 9:30am" },
-  { value: "930am", label: "9:30am - 10:30am" },
-  { value: "1030am", label: "10:30am - 2:30pm" },
-  { value: "230pm", label: "2:30pm - 3:30pm" },
-  { value: "330pm", label: "3:30pm - 6:00pm" },
-  { value: "6pm", label: "6:00pm - 9:00pm" },
-  { value: "9pm", label: "9:00pm - 5:00am" },
-];
-
-const WEEKEND_TIME_OPTIONS = [
-  { value: "830am", label: "8:30am - 10:00am" },
-  { value: "10am", label: "10:00am - 7:00pm" },
-  { value: "7pm", label: "7:00pm - 9:00pm" },
-  { value: "9pm", label: "9:00pm - 8:30am" },
-];
-
-const WEEKDAY_BOUNDARIES: Array<[number, WeekdaySlot]> = [
-  [300, "5am"],
-  [420, "7am"],
-  [570, "930am"],
-  [630, "1030am"],
-  [870, "230pm"],
-  [930, "330pm"],
-  [1080, "6pm"],
-  [1260, "9pm"],
-];
-
-const WEEKEND_BOUNDARIES: Array<[number, WeekendSlot]> = [
-  [510, "830am"],
-  [600, "10am"],
-  [1140, "7pm"],
-  [1260, "9pm"],
-];
+const WEEKEND_TIME_OPTIONS = WEEKEND_SLOTS.map((slot) => ({
+  value: slot,
+  label: WEEKEND_SLOT_LABELS[slot],
+}));
 
 const ALL_DAYS: { value: DayOfWeek; label: string }[] = [
   { value: 1, label: "Mon" },
@@ -75,25 +52,6 @@ const ALL_DAYS: { value: DayOfWeek; label: string }[] = [
   { value: 6, label: "Sat" },
   { value: 0, label: "Sun" },
 ];
-
-function resolveCurrentSlot(): { dayType: DayType; slot: string } {
-  const now = new Date();
-  const day = now.getDay();
-  const minutes = now.getHours() * 60 + now.getMinutes();
-  const isWeekend = day === 0 || day === 6;
-  const boundaries = isWeekend ? WEEKEND_BOUNDARIES : WEEKDAY_BOUNDARIES;
-  const dayType = isWeekend ? "weekend_or_holiday" : "weekday";
-
-  for (let i = boundaries.length - 1; i >= 0; i--) {
-    if (minutes >= boundaries[i]![0]) {
-      return {
-        dayType,
-        slot: boundaries[i]![1],
-      };
-    }
-  }
-  return { dayType, slot: "9pm" };
-}
 
 export type FormMode = "single" | "commute";
 
@@ -211,7 +169,12 @@ export function RouteForm({
     </>
   );
 
-  const currentSlot = resolveCurrentSlot();
+  const rateYear = getRateYear();
+  const weekdayTimeOptions = getWeekdaySlots(rateYear).map((slot) => ({
+    value: slot,
+    label: getWeekdaySlotLabel(slot, rateYear),
+  }));
+  const currentSlot = resolveTimeSlot(new Date());
 
   const [vehicleClassId, setVehicleClassId] = useLocalStorage<VehicleClassId>(
     "407-vehicle-class",
@@ -487,7 +450,7 @@ export function RouteForm({
                     if (dayType === "weekday") setWeekdaySlot(v as WeekdaySlot);
                     else setWeekendSlot(v as WeekendSlot);
                   }}
-                  options={dayType === "weekday" ? WEEKDAY_TIME_OPTIONS : WEEKEND_TIME_OPTIONS}
+                  options={dayType === "weekday" ? weekdayTimeOptions : WEEKEND_TIME_OPTIONS}
                 />
               </div>
             </div>
@@ -506,14 +469,14 @@ export function RouteForm({
                       label="Departure"
                       value={goWeekdaySlot}
                       onChange={(v) => setGoWeekdaySlot(v as WeekdaySlot)}
-                      options={WEEKDAY_TIME_OPTIONS}
+                      options={weekdayTimeOptions}
                     />
                     {isRoundTrip && (
                       <StyledSelect
                         label="Return"
                         value={returnWeekdaySlot}
                         onChange={(v) => setReturnWeekdaySlot(v as WeekdaySlot)}
-                        options={WEEKDAY_TIME_OPTIONS}
+                        options={weekdayTimeOptions}
                       />
                     )}
                   </div>

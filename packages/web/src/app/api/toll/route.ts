@@ -3,13 +3,13 @@ import { calculateToll, computeAllTimeSlotCosts } from "@407-tolls/core";
 import type { WeekdaySlot, WeekendSlot } from "@407-tolls/core";
 import { buildRouteInput } from "@/lib/load-toll-points";
 import {
-  VALID_WEEKDAY_SLOTS,
+  validWeekdaySlots,
   VALID_WEEKEND_SLOTS,
   requireParam,
   getParam,
   parseVehicleClass,
 } from "@/lib/params";
-import { API_CACHE_HEADERS } from "@/lib/cache";
+import { getRateCacheHeaders } from "@/lib/cache";
 
 export async function GET(req: Request) {
   try {
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
     if (isWeekend && !VALID_WEEKEND_SLOTS.has(slot)) {
       return NextResponse.json({ error: "Invalid time slot" }, { status: 400 });
     }
-    if (!isWeekend && !VALID_WEEKDAY_SLOTS.has(slot)) {
+    if (!isWeekend && !validWeekdaySlots().has(slot)) {
       return NextResponse.json({ error: "Invalid time slot" }, { status: 400 });
     }
 
@@ -51,7 +51,7 @@ export async function GET(req: Request) {
     const result = calculateToll({ ...resolved.route, timeSlot });
     const byTimeSlot = computeAllTimeSlotCosts(resolved.route);
 
-    return NextResponse.json({ ...result, byTimeSlot }, { headers: API_CACHE_HEADERS });
+    return NextResponse.json({ ...result, byTimeSlot }, { headers: getRateCacheHeaders() });
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

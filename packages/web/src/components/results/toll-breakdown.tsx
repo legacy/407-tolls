@@ -44,7 +44,7 @@ export function TollBreakdownView({
   hasTransponder: boolean;
   children?: React.ReactNode;
 }) {
-  const vehicleClass = getVehicleClass({ id: vehicleClassId });
+  const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: breakdown.rateYear });
   const isPeak = breakdown.timeSlot.slot === "7am" || breakdown.timeSlot.slot === "330pm";
 
   const totalDistanceKm = breakdown.perZone.reduce((sum, z) => sum + z.distanceKm, 0);
@@ -88,10 +88,10 @@ export function TollBreakdownView({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
-              <th className="px-6 py-3">Zone</th>
-              <th className="px-6 py-3 text-right">Distance</th>
-              <th className="hidden px-6 py-3 text-right sm:table-cell">Rate</th>
-              <th className="px-6 py-3 text-right">Cost</th>
+              <th className="px-2 py-3 pl-4 sm:px-6">Zone</th>
+              <th className="px-2 py-3 text-right sm:px-6">Distance</th>
+              <th className="px-2 py-3 text-right sm:px-6">Rate</th>
+              <th className="px-2 py-3 pr-4 text-right sm:px-6">Cost</th>
             </tr>
           </thead>
           <tbody>
@@ -100,16 +100,16 @@ export function TollBreakdownView({
                 key={z.zone}
                 className={i < breakdown.perZone.length - 1 ? "border-b border-slate-50" : ""}
               >
-                <td className="px-6 py-3">
+                <td className="px-2 py-3 pl-4 sm:px-6">
                   <ZoneBadge zone={z.zone} />
                 </td>
-                <td className="px-6 py-3 text-right tabular-nums text-slate-600">
+                <td className="whitespace-nowrap px-2 py-3 text-right tabular-nums text-slate-600 sm:px-6">
                   {z.distanceKm.toFixed(1)} km
                 </td>
-                <td className="hidden px-6 py-3 text-right tabular-nums text-slate-500 sm:table-cell">
-                  {z.rateCentsPerKm.toFixed(1)}&cent;/km
+                <td className="whitespace-nowrap px-2 py-3 text-right tabular-nums text-slate-500 sm:px-6">
+                  {z.rateCentsPerKm.toFixed(2)}&cent;/km
                 </td>
-                <td className="px-6 py-3 text-right tabular-nums font-medium text-slate-900">
+                <td className="px-2 py-3 pr-4 text-right tabular-nums font-medium text-slate-900 sm:px-6">
                   {formatDollars(z.costCents)}
                 </td>
               </tr>
@@ -141,13 +141,17 @@ export function TollBreakdownView({
 
           {vehicleClass.hasTransponderOption && (
             <div className="mt-2">
-              <TransponderCallout hasTransponder={hasTransponder} />
+              <TransponderCallout
+                hasTransponder={hasTransponder}
+                vehicleClass={vehicleClass}
+              />
             </div>
           )}
 
-          <p className="mt-2 text-[11px] text-slate-400">
-            Estimate based on 2026 rates. Trip charge ({formatDollars(breakdown.tripChargeCents)})
-            included in every trip.
+          <p className="mt-2 text-xs text-slate-600">
+            We multiply the estimated distance in each zone by its {breakdown.rateYear} rate for your vehicle,
+            direction, and entry time on the selected day. We add the zone costs before rounding
+            the toll to the nearest cent, then add the trip charge and any camera charge.
           </p>
         </div>
       </CardBody>

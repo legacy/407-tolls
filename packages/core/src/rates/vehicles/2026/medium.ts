@@ -1,6 +1,6 @@
-import type { VehicleClass, RateKey } from "../../types";
+import type { VehicleRates } from "../../../types";
 
-const rates: Readonly<Record<RateKey, number>> = {
+const rates: VehicleRates["rates"] = {
   "weekday:westbound:5am:1": 118.69,
   "weekday:westbound:5am:2": 97.74,
   "weekday:westbound:5am:3": 99.91,
@@ -291,13 +291,8 @@ const rates: Readonly<Record<RateKey, number>> = {
   "weekend_or_holiday:eastbound:9pm:12": 75.84,
 };
 
-export const medium: VehicleClass = {
-  id: "medium",
-  apiId: 3,
-  name: "Medium Vehicle",
-  description: "Sprinter vans, large pick-up trucks and SUVs, trucks and vans towing a trailer (under 5,000 kg).",
+export const medium: VehicleRates = {
   rates,
-  hasTransponderOption: true,
   tripChargeCents: 100,
   cameraChargeCents: 530,
   monthlyAccountFeeCents: 500,

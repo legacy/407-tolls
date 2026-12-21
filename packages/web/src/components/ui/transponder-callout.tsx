@@ -1,11 +1,20 @@
+import type { VehicleClass } from "@407-tolls/core";
+import { formatDollars } from "@/lib/format";
+
 export function TransponderCallout({
   hasTransponder,
+  vehicleClass,
   summary,
 }: {
   hasTransponder: boolean;
+  vehicleClass: VehicleClass;
   summary?: string;
 }) {
   const isGreen = hasTransponder;
+  if (!vehicleClass.hasTransponderOption) return null;
+
+  const camera = formatDollars(vehicleClass.cameraChargeCents);
+  const account = formatDollars(vehicleClass.monthlyAccountFeeCents);
 
   return (
     <div className={`rounded-lg border px-3 py-2 text-xs ${
@@ -15,13 +24,13 @@ export function TransponderCallout({
     }`}>
       <p>
         {isGreen ? "Your transponder saves you" : "Get a transponder and save"}{" "}
-        {summary ?? "$5.30/trip + $5/month account fee"}
+        {summary ?? `${camera}/trip + ${account}/month account fee`}
       </p>
       {summary && (
         <p className="mt-0.5 opacity-75">
           {isGreen
-            ? "$5.30/trip camera charge + $5/month account fee waived"
-            : "Includes $5.30/trip camera charge + $5/month account fee"
+            ? `${camera}/trip camera charge + ${account}/month account fee waived`
+            : `Includes ${camera}/trip camera charge + ${account}/month account fee`
           }
         </p>
       )}

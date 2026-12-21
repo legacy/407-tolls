@@ -107,6 +107,7 @@ export function CommuteBreakdown({
   } = estimate;
 
   const dayLabels = formatCommuteDays(commuteDays);
+  const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: estimate.rateYear });
 
   const isRoundTrip = tripType === "round_trip";
   const hasWeekdayDays = commuteDays.some((d) => d >= 1 && d <= 5);
@@ -138,7 +139,7 @@ export function CommuteBreakdown({
               {entryName} to {exitName}
             </p>
             <p className="text-xs text-slate-400">
-              {getVehicleClass({ id: vehicleClassId }).name} · {dayLabels}
+              {vehicleClass.name} · {dayLabels}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -178,6 +179,7 @@ export function CommuteBreakdown({
 
         {transponderSavingsMonthCents > 0 && (
           <TransponderCallout
+            vehicleClass={vehicleClass}
             hasTransponder={hasTransponder}
             summary={`${fmt(transponderSavingsMonthCents)}/mo (${fmt(
               transponderSavingsMonthCents * 12,
@@ -198,7 +200,7 @@ export function CommuteBreakdown({
         </div>
 
         <p className="text-[11px] text-slate-400">
-          Estimate based on 2026 rates. Actual charges may vary.
+          Estimate based on {estimate.rateYear} rates and calendar. Actual charges may vary.
         </p>
       </CardBody>
     </Card>
