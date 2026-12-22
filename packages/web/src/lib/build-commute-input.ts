@@ -11,6 +11,7 @@ import {
 import type { Query } from "./types";
 import { resolveSlugRoute } from "./slugs";
 import { resolveQuoteRoute } from "./quote-input";
+import { quoteInputFailure } from "./quote-input-failure";
 
 const commuteType = z.enum(["one_way", "round_trip"]).default("round_trip");
 const commuteDays = z.string().regex(/^[0-6](,[0-6])*$/).default("1,2,3,4,5").transform((value) =>
@@ -36,11 +37,15 @@ const commuteQuery = z.discriminatedUnion("tripType", [
   }),
 ]);
 
+export function getSavedCommuteTripType(query: Query) {
+  return commuteType.safeParse(query.tripType).data ?? "round_trip";
+}
+
 export function getSavedCommuteSelection(query: Query, rateYear: RateYear) {
   const departure = commuteFields.departure.safeParse(query.departure).data;
   const returnSlot = returnFields.return.safeParse(query.return).data;
   return {
-    tripType: commuteType.safeParse(query.tripType).data ?? "round_trip",
+    tripType: getSavedCommuteTripType(query),
     days: commuteDays.safeParse(query.days).data ?? commuteDays.parse(undefined),
     departure: departure && isAvailableSlot({ dayType: "weekday", slot: departure }, rateYear) ? departure : "",
     returnSlot: returnSlot && isAvailableSlot({ dayType: "weekday", slot: returnSlot }, rateYear) ? returnSlot : "",
@@ -55,7 +60,7 @@ export function resolveCommuteInput(entryId: string, exitId: string, query: Quer
 
   const selection = commuteQuery.safeParse({ ...query, tripType: query.tripType ?? "round_trip" });
   if (!selection.success) {
-    return { ok: false, error: "Choose valid commute days and time windows." } as const;
+    return quoteInputFailure("Choose valid commute days and time windows.");
   }
 
   const fields = selection.data;
@@ -78,7 +83,7 @@ export function resolveCommuteInput(entryId: string, exitId: string, query: Quer
     !isAvailableSlot(schedule.goTimeSlot, rateYear) ||
     (schedule.tripType === "round_trip" && !isAvailableSlot(schedule.returnTimeSlot, rateYear))
   ) {
-    return { ok: false, error: "That commute time window is unavailable. Choose another time." } as const;
+    return quoteInputFailure("That commute time window is unavailable. Choose another time.");
   }
 
   return {

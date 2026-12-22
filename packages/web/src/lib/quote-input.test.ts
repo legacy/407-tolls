@@ -6,6 +6,8 @@ import { buildCommuteInput, getSavedCommuteSelection, resolveCommuteInput } from
 import { buildTripInput, getSavedTripSelection, resolveTripInput } from "./build-trip-input";
 import { buildCommuteEditUrl, buildCommuteShareUrl, buildQuoteRecoveryUrl, buildTripEditUrl, buildTripShareUrl } from "./params";
 import { getSavedQuoteOptions, searchParamsToQuery } from "./quote-input";
+import { findReplacementRamp } from "./ramp-recovery";
+import { resolveInterchangeRoute } from "./load-toll-points";
 
 const route = "jane-street-to-highway-404";
 const origin = "http://localhost";
@@ -167,5 +169,25 @@ describe("trip and commute input rules", () => {
     const reopened = buildTripInput(route, searchParamsToQuery(new URL(sharedUrl, origin).searchParams), 2026);
     expect(reopened).toEqual(recovered);
     expect(calculateToll({ ...recovered.route, timeSlot: recovered.timeSlot }, 2026).totalCents).toBe(2474);
+  });
+
+  it.each([
+    { slug: "bramalea-road-to-dixie-road", entry: "16", exit: "15", field: "entry", direction: "westbound", corrected: ["17", "15"] },
+    { slug: "dixie-road-to-bramalea-road", entry: "15", exit: "16", field: "exit", direction: "eastbound", corrected: ["15", "17"] },
+  ] as const)("finds a usable $direction $field for $slug", ({ slug, entry, exit, field, direction, corrected }) => {
+    const trip = buildTripInput(slug, {}, 2026);
+    const commute = buildCommuteInput(slug, {}, 2026);
+    expect(trip).toMatchObject({ ok: false, ramp: { field, direction }, error: expect.stringContaining("Bramalea Road") });
+    expect(commute).toMatchObject({ ok: false, ramp: { field, direction } });
+    if (!trip || trip.ok || !trip.ramp) throw new Error("Expected a ramp problem");
+
+    expect(findReplacementRamp(entry, exit, trip.ramp)?.id).toBe("17");
+    expect(resolveInterchangeRoute(corrected[0], corrected[1])).toMatchObject({ ok: true, direction });
+  });
+
+  it("uses the shared trip's defaults when recovering a bare quote link", () => {
+    const query = searchParamsToQuery(new URL(buildQuoteRecoveryUrl("17", "15", "trip", {}), origin).searchParams);
+    expect(query).toMatchObject({ entry: "17", exit: "15", day: "weekday", vehicleClass: "light", transponder: "true" });
+    expect(getSavedTripSelection(query, 2026).timeSlot).toEqual({ dayType: "weekday", slot: "7am" });
   });
 });

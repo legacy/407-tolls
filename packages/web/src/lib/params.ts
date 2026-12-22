@@ -1,6 +1,7 @@
 import type { RateYear } from "@407-tolls/core";
 import type { TollQueryParams, CommuteQueryParams, Query } from "./types";
 import { buildSlugRoute } from "./slugs";
+import { defaultQuoteTransponder, getSavedQuoteOptions } from "./quote-input";
 
 function buildTollSearchParams(params: TollQueryParams): URLSearchParams {
   return new URLSearchParams({
@@ -71,5 +72,10 @@ export function buildQuoteRecoveryUrl(entryId: string, exitId: string, mode: "tr
     if (typeof value === "string") settings.set(field, value);
     else if (value) for (const item of value) settings.append(field, item);
   }
+  // Carry the shared quote defaults through to the calculator, which also has saved preferences.
+  const { vehicleClassId } = getSavedQuoteOptions(query);
+  if (!settings.has("vehicleClass")) settings.set("vehicleClass", vehicleClassId ?? "light");
+  if (!settings.has("transponder")) settings.set("transponder", String(defaultQuoteTransponder(vehicleClassId)));
+  if (mode === "trip" && !settings.has("day")) settings.set("day", "weekday");
   return buildCalculatorUrl(entryId, exitId, mode, settings);
 }

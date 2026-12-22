@@ -8,6 +8,7 @@ import {
 import type { Query } from "./types";
 import { resolveSlugRoute } from "./slugs";
 import { resolveQuoteRoute } from "./quote-input";
+import { quoteInputFailure } from "./quote-input-failure";
 
 const tripQuery = z.object({
   day: z.enum(["weekday", "weekend"]).default("weekday"),
@@ -37,13 +38,13 @@ export function resolveTripInput(entryId: string, exitId: string, query: Query, 
 
   const selection = tripQuery.safeParse(query);
   if (!selection.success) {
-    return { ok: false, error: "Choose a valid day and time window." } as const;
+    return quoteInputFailure("Choose a valid day and time window.");
   }
 
   const { day, slot } = selection.data;
   const timeSlot = resolveTripTime(day, slot ?? (day === "weekend" ? "10am" : "7am"), rateYear);
   if (!timeSlot) {
-    return { ok: false, error: "That time window is unavailable. Choose another time." } as const;
+    return quoteInputFailure("That time window is unavailable. Choose another time.");
   }
 
   return {

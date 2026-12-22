@@ -22,7 +22,7 @@ function calculateTripQuote(draft: QuoteDraft, rateYear: RateYear, upcomingRateC
     day: weekday ? "weekday" : "weekend",
     slot: weekday ? weekdaySlot : weekendSlot,
   }, rateYear);
-  if (!input.ok) return { kind: "invalid", message: input.error } as const;
+  if (!input.ok) return { kind: "invalid", message: input.error, ramp: input.ramp } as const;
 
   const tollInput = { ...input.route, timeSlot: input.timeSlot };
   const result = calculateToll(tollInput, input.rateYear);
@@ -52,7 +52,7 @@ function calculateCommuteQuote(
     weekendDeparture: draft.goWeekendSlot,
     weekendReturn: draft.returnWeekendSlot,
   }, rateYear);
-  if (!input.ok) return { kind: "invalid", message: input.error } as const;
+  if (!input.ok) return { kind: "invalid", message: input.error, ramp: input.ramp } as const;
 
   const { route, schedule } = input;
   const estimate = computeCommuteEstimate(input.commuteInput, input.rateYear);

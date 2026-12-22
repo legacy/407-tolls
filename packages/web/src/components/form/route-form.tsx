@@ -21,6 +21,8 @@ import { TripFields } from "./trip-fields";
 import { CommuteFields } from "./commute-fields";
 import { TransponderField } from "./transponder-field";
 import { getDraftTransponder, type QuoteDraft } from "@/lib/quote-draft/draft";
+import type { RampIssue } from "@/lib/quote-input-failure";
+import { findReplacementRamp } from "@/lib/ramp-recovery";
 
 const WEEKEND_TIME_OPTIONS = WEEKEND_SLOTS.map((slot) => ({
   value: slot,
@@ -37,6 +39,7 @@ interface RouteFormProps {
   onModeChange: (mode: QuoteDraft["mode"]) => void;
   rateYear: RateYear;
   routeError?: string;
+  rampIssue?: RampIssue;
   calculationError?: string;
 }
 
@@ -50,6 +53,7 @@ export function RouteForm({
   onModeChange,
   rateYear,
   routeError,
+  rampIssue,
   calculationError,
 }: RouteFormProps) {
   const interchangeOptions = useMemo(
@@ -64,12 +68,12 @@ export function RouteForm({
     [interchanges],
   );
 
-  const renderInterchangeOption = (o: (typeof interchangeOptions)[number]) => (
+  const renderInterchangeOption = (o: (typeof interchangeOptions)[number], suggested: boolean) => (
     <>
       <div className="text-sm font-medium text-slate-900">{o.label}</div>
       <div className="flex items-center gap-2 text-xs text-slate-600">
-        <span>Zone {o.zone}</span>
-        {o.note && (
+        <span>{suggested ? "Suggested for this route" : `Zone ${o.zone}`}</span>
+        {!suggested && o.note && (
           <>
             <span className="h-2.5 w-px bg-slate-200" />
             <span className="text-amber-800">{o.note}</span>
@@ -93,6 +97,11 @@ export function RouteForm({
 
   const isRoundTrip = tripType === "round_trip";
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear });
+  const replacement = rampIssue && findReplacementRamp(entryId, exitId, rampIssue, mode === "commute" ? tripType : undefined);
+  const rampFields = [
+    { field: "entry", label: "Enter at", value: entryId, onChange: onEntryChange },
+    { field: "exit", label: "Exit at", value: exitId, onChange: onExitChange },
+  ] as const;
 
   const needsTime = mode === "single"
     ? (dayType === "weekday" ? weekdaySlot : weekendSlot) === ""
@@ -144,60 +153,37 @@ export function RouteForm({
 
           <VehicleClassSelector value={vehicleClassId} onChange={(vehicleClassId) => onDraftChange({ vehicleClassId })} />
 
-          <div className="relative">
-            <div className="rounded-xl border border-slate-200">
-              <div className="px-3 pb-2 pt-3">
-                <span className="mb-1 block text-xs font-medium text-slate-500">Enter at</span>
-                <SearchableSelect
-                  options={interchangeOptions}
-                  value={entryId}
-                  onChange={onEntryChange}
-                  placeholder="Search interchanges..."
-                  renderOption={renderInterchangeOption}
-                />
-              </div>
-
-              <div className="border-t border-slate-100" />
-
-              <div className="px-3 pb-3 pt-2">
-                <span className="mb-1 block text-xs font-medium text-slate-500">Exit at</span>
-                <SearchableSelect
-                  options={interchangeOptions}
-                  value={exitId}
-                  onChange={onExitChange}
-                  placeholder="Search interchanges..."
-                  renderOption={renderInterchangeOption}
-                />
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onSwap}
-              aria-label="Swap entry and exit"
-              className="
-                absolute right-3 top-1/2 -translate-y-1/2
-                flex h-9 w-9 items-center justify-center
-                rounded-full border border-slate-200 bg-white
-                shadow-sm transition-all duration-150
-                hover:border-slate-300 hover:shadow-md
-                active:scale-90
-              "
-            >
-              <svg
-                className="h-4 w-4 text-slate-500"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
-                />
-              </svg>
-            </button>
+          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {rampFields.map(({ field, label, value, onChange }) => {
+              const invalid = rampIssue?.field === field;
+              return (
+                <div key={field} className="relative px-3 pb-2 pt-3 last:pb-3 last:pt-2">
+                  <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
+                  <SearchableSelect
+                    options={interchangeOptions}
+                    value={value}
+                    onChange={onChange}
+                    placeholder="Search interchanges..."
+                    label={label}
+                    error={invalid ? `No ${rampIssue.direction} ${field === "entry" ? "entrance" : "exit"}.` : undefined}
+                    suggestedId={invalid ? replacement?.id : undefined}
+                    renderOption={renderInterchangeOption}
+                  />
+                  {field === "entry" && (
+                    <button
+                      type="button"
+                      onClick={onSwap}
+                      aria-label="Swap entry and exit"
+                      className="absolute right-3 top-full z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm transition-all duration-150 hover:border-slate-300 hover:shadow-md active:scale-90"
+                    >
+                      <svg aria-hidden="true" className="size-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {mode === "single" ? (
@@ -240,7 +226,7 @@ export function RouteForm({
             </div>
           )}
 
-          {routeError && !needsTime && <p className="text-center text-xs text-amber-700">{routeError}</p>}
+          {routeError && !rampIssue && !needsTime && <p className="text-center text-xs text-amber-700">{routeError}</p>}
 
           {calculationError && (
             <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{calculationError}</div>

@@ -43,6 +43,7 @@ export function ClientApp({
     [restored, entryId, exitId],
   );
   const routeError = quote?.kind === "invalid" ? quote.message : undefined;
+  const rampIssue = quote?.kind === "invalid" ? quote.ramp : undefined;
 
   const handleInterchangeClick = useCallback(
     (interchangeId: string) => {
@@ -100,6 +101,7 @@ export function ClientApp({
             onModeChange={handleModeChange}
             rateYear={rateYear}
             routeError={routeError}
+            rampIssue={rampIssue}
             calculationError={quote?.kind === "error" ? quote.message : undefined}
           />
         </div>
@@ -164,7 +166,7 @@ export function ClientApp({
                   {routeError ? "Estimate unavailable" : "Select your route"}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  {routeError ?? "Pick entry and exit interchanges or click the map"}
+                  {rampIssue ? "Update the highlighted interchange to get an estimate." : routeError ?? "Pick entry and exit interchanges or click the map"}
                 </p>
               </div>
             </Card>

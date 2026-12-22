@@ -1,12 +1,17 @@
 import { z } from "zod";
-import { VehicleClassIdSchema } from "@407-tolls/core";
+import { VehicleClassIdSchema, type VehicleClassId } from "@407-tolls/core";
 import type { Query } from "./types";
 import { buildRouteInput } from "./load-toll-points";
+import { quoteInputFailure } from "./quote-input-failure";
 
 const routeOptions = z.object({
   vehicleClass: VehicleClassIdSchema.optional(),
   transponder: z.enum(["true", "false"]).optional(),
 });
+
+export function defaultQuoteTransponder(vehicleClassId: VehicleClassId | undefined): boolean {
+  return vehicleClassId !== "motorcycle";
+}
 
 export function getSavedQuoteOptions(query: Query) {
   const vehicle = routeOptions.shape.vehicleClass.safeParse(query.vehicleClass);
@@ -20,11 +25,11 @@ export function getSavedQuoteOptions(query: Query) {
 export function resolveQuoteRoute(entryId: string, exitId: string, query: Query) {
   const options = routeOptions.safeParse(query);
   if (!options.success) {
-    return { ok: false, error: "Choose a valid vehicle class and transponder option." } as const;
+    return quoteInputFailure("Choose a valid vehicle class and transponder option.");
   }
   const vehicleClassId = options.data.vehicleClass ?? "light";
   const hasTransponder = options.data.transponder === undefined
-    ? vehicleClassId !== "motorcycle"
+    ? defaultQuoteTransponder(vehicleClassId)
     : options.data.transponder === "true";
   return buildRouteInput({
     entryId,

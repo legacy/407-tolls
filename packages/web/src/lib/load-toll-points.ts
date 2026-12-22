@@ -1,5 +1,6 @@
 import type { Interchange, Direction, RouteResult, VehicleClassId } from "@407-tolls/core";
 import { interchanges as rawInterchanges } from "@/data";
+import { quoteInputFailure } from "./quote-input-failure";
 
 let cachedInterchangeMap: Map<string, Interchange> | null = null;
 
@@ -17,22 +18,22 @@ export function resolveInterchangeRoute(entryId: string, exitId: string) {
   const exit = getInterchangeById(exitId);
 
   if (!entry || !exit) {
-    return { ok: false, error: "Invalid interchange ID" } as const;
+    return quoteInputFailure("Invalid interchange ID");
   }
 
   if (entryId === exitId) {
-    return { ok: false, error: "Entry and exit must be different interchanges." } as const;
+    return quoteInputFailure("Entry and exit must be different interchanges.");
   }
 
   const direction: Direction = exit.km > entry.km ? "eastbound" : "westbound";
   const ramps = direction === "eastbound" ? { entry: entry.eastbound, exit: exit.eastbound } : { entry: entry.westbound, exit: exit.westbound };
 
   if (!ramps.entry.hasOnRamp) {
-    return { ok: false, error: entry.note ?? `${entry.name} does not have a ${direction} on-ramp.` } as const;
+    return quoteInputFailure(`You can’t enter Highway 407 ${direction} at ${entry.name}.`, { field: "entry", direction });
   }
 
   if (!ramps.exit.hasOffRamp) {
-    return { ok: false, error: exit.note ?? `${exit.name} does not have a ${direction} off-ramp.` } as const;
+    return quoteInputFailure(`You can’t exit Highway 407 ${direction} at ${exit.name}.`, { field: "exit", direction });
   }
 
   return { ok: true, entry, exit, direction } as const;
@@ -48,7 +49,7 @@ export function buildRouteInput({
   exitId: string;
   vehicleClassId: VehicleClassId;
   hasTransponder: boolean;
-}): RouteResult {
+}) {
   const selection = resolveInterchangeRoute(entryId, exitId);
   if (!selection.ok) return selection;
   const { entry, exit, direction } = selection;
@@ -66,5 +67,5 @@ export function buildRouteInput({
     },
     entry,
     exit,
-  };
+  } satisfies RouteResult;
 }

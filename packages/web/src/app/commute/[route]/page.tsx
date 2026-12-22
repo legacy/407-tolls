@@ -4,7 +4,6 @@ import {
   computeCommuteEstimate, computeCommuteRateComparison, computeNearbyComparison, getRateYear, getVehicleClass,
 } from "@407-tolls/core";
 import { getVisibleRateChange } from "@/lib/upcoming-rate-change";
-import { buildQuoteRecoveryUrl } from "@/lib/params";
 import type { CommuteInput } from "@407-tolls/core";
 import { interchanges } from "@/data";
 import type { Query } from "@/lib/types";
@@ -67,7 +66,11 @@ export default async function CommutePage({ params, searchParams }: PageProps) {
     return (
       <QuoteInputError
         message={resolved.error}
-        href={buildQuoteRecoveryUrl(resolved.entryId, resolved.exitId, "commute", query)}
+        entryId={resolved.entryId}
+        exitId={resolved.exitId}
+        mode="commute"
+        query={query}
+        ramp={resolved.ramp}
       />
     );
   }

@@ -8,7 +8,6 @@ import { buildTripInput } from "@/lib/build-trip-input";
 import { formatDollars } from "@/lib/format";
 import { buildTripOgImageUrl, OG_SIZE } from "@/lib/og";
 import { getVisibleRateChange } from "@/lib/upcoming-rate-change";
-import { buildQuoteRecoveryUrl } from "@/lib/params";
 import { QuoteInputError } from "@/components/results/quote-input-error";
 import { SharedTripTiming } from "@/components/results/shared-quote-timing";
 import { TripPageClient } from "./trip-page-client";
@@ -63,7 +62,16 @@ export default async function TripPage({ params, searchParams }: PageProps) {
   const trip = buildTripInput(routeParam, query, getRateYear(now));
   if (!trip) notFound();
   if (!trip.ok) {
-    return <QuoteInputError message={trip.error} href={buildQuoteRecoveryUrl(trip.entryId, trip.exitId, "trip", query)} />;
+    return (
+      <QuoteInputError
+        message={trip.error}
+        entryId={trip.entryId}
+        exitId={trip.exitId}
+        mode="trip"
+        query={query}
+        ramp={trip.ramp}
+      />
+    );
   }
 
   const routeWith = { ...trip.route, hasTransponder: true };
