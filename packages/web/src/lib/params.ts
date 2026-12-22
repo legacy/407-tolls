@@ -1,3 +1,4 @@
+import type { RateYear } from "@407-tolls/core";
 import type { TollQueryParams, CommuteQueryParams, Query } from "./types";
 import { buildSlugRoute } from "./slugs";
 
@@ -24,17 +25,19 @@ function buildCommuteSearchParams(params: CommuteQueryParams): URLSearchParams {
   return result;
 }
 
-export function buildTollApiUrl(params: TollQueryParams): string {
+export function buildTollApiUrl(params: TollQueryParams, rateYear: RateYear): string {
   const query = buildTollSearchParams(params);
   query.set("entry", params.entryId);
   query.set("exit", params.exitId);
+  query.set("rateYear", String(rateYear));
   return `/api/toll?${query}`;
 }
 
-export function buildCommuteApiUrl(params: CommuteQueryParams): string {
+export function buildCommuteApiUrl(params: CommuteQueryParams, rateYear: RateYear): string {
   const query = buildCommuteSearchParams(params);
   query.set("entry", params.entryId);
   query.set("exit", params.exitId);
+  query.set("rateYear", String(rateYear));
   return `/api/commute?${query}`;
 }
 
