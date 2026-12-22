@@ -48,6 +48,7 @@ export function TollBreakdownView({
   children?: React.ReactNode;
 }) {
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: breakdown.rateYear });
+  const monthlyAccountFeeCents = vehicleClass.monthlyAccountFeeCents;
   const isPeak = breakdown.timeSlot.slot === "7am" || breakdown.timeSlot.slot === "330pm";
 
   const totalDistanceKm = breakdown.perZone.reduce((sum, z) => sum + z.distanceKm, 0);
@@ -88,6 +89,20 @@ export function TollBreakdownView({
             {formatDollars(breakdown.totalCents)}
           </p>
         </div>
+        {!hasTransponder && monthlyAccountFeeCents > 0 && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3">
+            <dl className="flex items-baseline justify-between gap-3">
+              <dt className="text-sm font-semibold text-slate-800">Separate account fee</dt>
+              <dd className="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-900">
+                {formatDollars(monthlyAccountFeeCents)}
+                <span className="text-xs font-normal text-slate-600">/mo</span>
+              </dd>
+            </dl>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              Applies in months you travel if your account has no transponder.
+            </p>
+          </div>
+        )}
         {rateComparison && <UpcomingTripRates comparison={rateComparison} />}
       </CardHeader>
 
@@ -158,11 +173,18 @@ export function TollBreakdownView({
             </div>
           )}
 
-          <p className="mt-2 text-xs text-slate-600">
-            We multiply the estimated distance in each zone by its {breakdown.rateYear} rate for your vehicle,
-            direction, and entry time on the selected day. We add the zone costs before rounding
-            the toll to the nearest cent, then add the trip charge and any camera charge.
-          </p>
+          <details className="group mt-2 border-t border-slate-100">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-xs font-medium text-slate-700 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
+              How this toll is calculated
+              <svg aria-hidden="true" className="size-3.5 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 20 20" fill="none">
+                <path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </summary>
+            <p className="pb-1 text-xs leading-relaxed text-slate-600">
+              Each zone is priced by distance using {breakdown.rateYear} rates for your vehicle, direction, and entry day and time.
+              We round the combined toll to the nearest cent, then add the trip charge and any camera charge.
+            </p>
+          </details>
         </div>
       </CardBody>
     </Card>
