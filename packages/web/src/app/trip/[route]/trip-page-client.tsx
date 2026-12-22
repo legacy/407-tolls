@@ -73,13 +73,7 @@ export function TripPageClient({
         )}
       </TollBreakdownView>
 
-      {active.byTimeSlot.length > 0 && (
-        <TimeChart
-          data={active.byTimeSlot}
-          currentSlot={active.timeSlot.slot}
-          currentDayType={active.timeSlot.dayType}
-        />
-      )}
+      <TimeChart data={active.byTimeSlot} selected={active.timeSlot} />
     </div>
   );
 }

@@ -27,6 +27,15 @@ export function formatDollars(cents: number): string {
   return CAD_FORMATTER.format(cents / 100);
 }
 
+export function formatTimeWindowLabel(label: string): string {
+  const [start, end] = label.split(" - ");
+  if (!start || !end) return label;
+
+  const period = end.slice(-2);
+  const startLabel = start.endsWith(period) ? start.slice(0, -2) : start.replace(/([ap]m)$/, " $1");
+  return `${startLabel}–${end.replace(/([ap]m)$/, " $1")}`;
+}
+
 export function formatTimeSlot(slot: string): string {
   const match = slot.match(/^(\d{1,2})(\d{2})?(am|pm)$/);
   if (!match) return slot;

@@ -112,13 +112,7 @@ export function ClientApp({
                 vehicleClassId={quote.vehicleClassId}
                 hasTransponder={quote.hasTransponder}
               />
-              {quote.result.byTimeSlot.length > 0 && (
-                <TimeChart
-                  data={quote.result.byTimeSlot}
-                  currentSlot={quote.result.timeSlot.slot}
-                  currentDayType={quote.result.timeSlot.dayType}
-                />
-              )}
+              <TimeChart data={quote.result.byTimeSlot} selected={quote.result.timeSlot} />
             </>
           ) : quote?.kind === "commute" ? (
             <>

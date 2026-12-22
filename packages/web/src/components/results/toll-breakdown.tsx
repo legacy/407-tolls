@@ -55,7 +55,6 @@ export function TollBreakdownView({
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: breakdown.rateYear });
   const monthlyAccountFeeCents = vehicleClass.monthlyAccountFeeCents;
   const showAccountFee = !hasTransponder && monthlyAccountFeeCents > 0;
-  const isPeak = breakdown.timeSlot.slot === "7am" || breakdown.timeSlot.slot === "330pm";
 
   const totalDistanceKm = breakdown.perZone.reduce((sum, z) => sum + z.distanceKm, 0);
 
@@ -67,7 +66,6 @@ export function TollBreakdownView({
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="text-sm font-semibold text-slate-900">Toll Estimate</h2>
               <DirectionBadge direction={breakdown.direction} />
-              {isPeak && <Badge variant="warning">Peak</Badge>}
             </div>
             <p className="mt-0.5 text-xs text-slate-600">
               {vehicleClass.name} · {totalDistanceKm.toFixed(1)} km across {breakdown.perZone.length}{" "}

@@ -6,6 +6,7 @@ import {
   type RateYear,
   type ResolvedTimeSlot,
 } from "@407-tolls/core";
+import { formatTimeWindowLabel } from "@/lib/format";
 
 type TimingGroup = {
   days?: string;
@@ -18,12 +19,7 @@ function formatWindow(time: ResolvedTimeSlot, rateYear: RateYear): string {
   const label = time.dayType === "weekday"
     ? getWeekdaySlotLabel(time.slot, rateYear)
     : WEEKEND_SLOT_LABELS[time.slot];
-  const [start, end] = label.split(" - ");
-  if (!start || !end) return label;
-
-  const period = end.slice(-2);
-  const startLabel = start.endsWith(period) ? start.slice(0, -2) : start.replace(/([ap]m)$/, " $1");
-  return `${startLabel}–${end.replace(/([ap]m)$/, " $1")}`;
+  return formatTimeWindowLabel(label);
 }
 
 const roundTripLegLayout = "grid grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-x-2 min-[360px]:block";
