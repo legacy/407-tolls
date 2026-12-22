@@ -2,19 +2,14 @@ import type { Zone } from "../types";
 import { getZoneDistanceKm, getDistanceInZone } from "./zone-distances";
 
 /**
- * Compute the actual distance traveled in each zone for a trip.
+ * Estimate the distance traveled in each toll zone between two interchanges.
  *
- * Entry and exit zones are partial. The driver doesn't traverse the full zone.
+ * Zone boundaries use the per-zone distances from the 407 ETR toll API's
+ * QEW-to-Brock response. Interchange kilometre markers are built from distances
+ * between interchanges in saved responses from the same API.
  *
- * Example: Dixie Rd (km 48, zone 6) → Dufferin St (km 73, zone 8)
- *   Zone 6 spans km 46–58. Driver enters at 48 → only 10 km in zone 6.
- *   Zone 7 spans km 58–66. Full traversal      → 8 km in zone 7.
- *   Zone 8 spans km 66–77. Driver exits at 73  → only 7 km in zone 8.
- *   Total: 25 km (not 12+8+11=31 if we used full zone lengths).
- *
- * Distances are derived from exit numbers (approximate km markers), not actual
- * road measurements. The 407 ETR's gantry-to-gantry distances are proprietary.
- * Community-submitted trip data could calibrate these to within ~100m.
+ * The entry and exit zones use the portion between the relevant markers.
+ * Each intermediate zone contributes its full length.
  */
 export function computeZoneDistances({
   entryZone,

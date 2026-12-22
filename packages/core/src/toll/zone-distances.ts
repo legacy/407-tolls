@@ -1,8 +1,7 @@
 import type { Zone } from "../types";
 import { ZONE_BOUNDARIES, EASTERN_TERMINUS_KM } from "../zones";
 
-// Pre-compute zone lengths and boundary km markers.
-// Uses exit numbers (= road km from western terminus) for exact distances.
+// Precompute zone lengths from the API-derived boundary markers measured from QEW.
 const ZONE_LENGTHS: number[] = new Array(13).fill(0);
 const ZONE_START_KM: number[] = new Array(13).fill(0);
 const ZONE_END_KM: number[] = new Array(13).fill(0);
@@ -28,7 +27,7 @@ export function getZoneEndKm(zone: Zone): number {
 }
 
 /**
- * Calculate the actual road distance traveled within a zone given entry/exit km markers.
+ * Calculate the distance within a zone using the stored kilometre markers.
  * For the entry zone: from the on-ramp km to the zone's eastern boundary.
  * For the exit zone: from the zone's western boundary to the off-ramp km.
  * For same-zone trips: absolute difference between on-ramp and off-ramp km.
