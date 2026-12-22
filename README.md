@@ -2,7 +2,7 @@
 
 Toll calculator for Highway 407 ETR. Single trips, daily commutes, all five vehicle classes.
 
-Open source and open to contributions.
+Open source under the MIT License and open to contributions.
 
 **Live:** [407tolls.com](https://www.407tolls.com)
 
@@ -46,6 +46,10 @@ scripts/         Data pipeline (fetch interchanges, distances, gantries)
 ## Contributing
 
 This project is open source. Bug reports, rate corrections, and feature PRs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+
+## License
+
+The project's original source code and documentation are licensed under the [MIT License](LICENSE). The bundled Inter fonts use the [SIL Open Font License](packages/web/src/lib/og-fonts/OFL.txt). Material from 407 ETR and other third parties is subject to its applicable terms.
 
 ## Disclaimer
 

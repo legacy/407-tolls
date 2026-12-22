@@ -43,9 +43,9 @@ Zone boundaries in `packages/core/src/zones/zone-boundaries.ts` are derived from
 1. Fork the repo
 2. Create a branch
 3. Make your changes
-4. Open a PR with a clear description of what changed and why
+4. Open a pull request against `main` with a clear description of what changed and why
 
-Keep PRs focused. One fix or feature per PR.
+The maintainer reviews pull requests before merging. Keep each pull request focused on one fix or feature.
 
 ## Reporting issues
 
