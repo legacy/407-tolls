@@ -15,6 +15,7 @@ import { WEEKEND_SLOTS } from "../types";
 import { getVehicleClass, buildRateKey, getRateYear, getWeekdaySlots } from "../rates";
 import { computeZoneDistances } from "./compute-zone-distances";
 
+const MAX_CACHED_ROUTES = 256;
 const cache = new Map<string, TollBreakdown[]>();
 
 function cacheKey(input: RouteInput, rateYear: RateYear): string {
@@ -83,7 +84,12 @@ function buildBreakdown({
 export function getAllBreakdowns(input: RouteInput, rateYear = getRateYear()): TollBreakdown[] {
   const key = cacheKey(input, rateYear);
   const cached = cache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    // Move the route to the end so the oldest entry is the least recently used.
+    cache.delete(key);
+    cache.set(key, cached);
+    return cached;
+  }
 
   const vehicleClass = getVehicleClass({ id: input.vehicleClassId, rateYear });
   const { direction, hasTransponder } = input;
@@ -101,6 +107,9 @@ export function getAllBreakdowns(input: RouteInput, rateYear = getRateYear()): T
     breakdowns[idx++] = buildBreakdown({ ...shared, dayType: "weekend_or_holiday", slot });
   }
 
+  if (cache.size >= MAX_CACHED_ROUTES) {
+    cache.delete(cache.keys().next().value!);
+  }
   cache.set(key, breakdowns);
   return breakdowns;
 }
