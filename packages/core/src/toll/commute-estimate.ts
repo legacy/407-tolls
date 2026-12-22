@@ -4,7 +4,7 @@ import type {
 } from "../types";
 import { getAllBreakdowns, findBreakdown } from "./toll-cache";
 import { flipDirection } from "../geo/direction";
-import { isOntarioHoliday } from "../rates/holidays";
+import { isOntarioHolidayDate } from "../rates/holidays";
 import { getUpcomingWeekdayWindows } from "../rates/weekday-rate-windows";
 import { getRateYear, getVehicleClass } from "../rates";
 
@@ -26,15 +26,17 @@ function countCommuteDays(commuteDays: DayOfWeek[], rateYear: RateYear): DayCoun
   let weekendDays = 0;
   let holidayDays = 0;
 
-  const start = new Date(rateYear, 0, 1);
-  const end = new Date(rateYear, 11, 31);
-
-  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    const dow = d.getDay() as DayOfWeek;
+  // Count calendar dates in UTC so local clock shifts cannot skip a day.
+  for (
+    const date = new Date(Date.UTC(rateYear, 0, 1));
+    date.getUTCFullYear() === rateYear;
+    date.setUTCDate(date.getUTCDate() + 1)
+  ) {
+    const dow = date.getUTCDay() as DayOfWeek;
     if (!daySet.has(dow)) continue;
 
     const isWeekend = dow === 0 || dow === 6;
-    const isHoliday = !isWeekend && isOntarioHoliday(d);
+    const isHoliday = !isWeekend && isOntarioHolidayDate(date.toISOString().slice(0, 10));
 
     if (isWeekend) {
       weekendDays++;

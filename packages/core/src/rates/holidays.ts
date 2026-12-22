@@ -43,11 +43,15 @@ export function getCommuteCalendar(year: RateYear) {
   return { weekdays, statutoryHolidays: holidays.length, weekdayHolidays };
 }
 
+export function isOntarioHolidayDate(isoDate: string): boolean {
+  return TOLL_HOLIDAYS.has(isoDate);
+}
+
 export function isOntarioHoliday(date: Date): boolean {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
-  return TOLL_HOLIDAYS.has(`${y}-${m}-${d}`);
+  return isOntarioHolidayDate(`${y}-${m}-${d}`);
 }
 
 export function getDayType(date: Date): DayType {
