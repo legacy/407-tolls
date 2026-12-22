@@ -1,5 +1,6 @@
 import { searchParamsToQuery } from "@/lib/quote-input";
-import { getRateCacheHeaders } from "@/lib/cache";
+import { pinnedRateCacheHeaders } from "@/lib/cache";
+import { publishedRateYearQuery } from "@/lib/quote-api/rate-year";
 import { ImageResponse } from "next/og";
 import { calculateToll, getVehicleClass } from "@407-tolls/core";
 import { buildTripInput } from "@/lib/build-trip-input";
@@ -10,10 +11,16 @@ export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
+  const query = searchParamsToQuery(searchParams);
+  const rateYear = publishedRateYearQuery.safeParse(query.rateYear);
+  if (!rateYear.success) {
+    return Response.json({ error: "Provide one published rateYear." }, { status: 400 });
+  }
+
   const routeParam = searchParams.get("route");
   if (!routeParam) return OgDefault();
 
-  const trip = buildTripInput(routeParam, searchParamsToQuery(searchParams));
+  const trip = buildTripInput(routeParam, query, rateYear.data);
   if (!trip || !trip.ok) return OgDefault();
 
   const result = calculateToll({
@@ -47,6 +54,7 @@ export async function GET(req: Request) {
 
   return new ImageResponse(
     <OgCard
+      rateYear={rateYear.data}
       label="Toll Estimate"
       entryName={truncate(trip.entry.name, OG_MAX_NAME_LENGTH)}
       exitName={truncate(trip.exit.name, OG_MAX_NAME_LENGTH)}
@@ -69,6 +77,6 @@ export async function GET(req: Request) {
       pills={[`${totalKm.toFixed(1)} km`, `${zoneCount} zones`, vehicleClass.name, formatTimeSlot(trip.timeSlot.slot)]}
       ctaText="Calculate your toll →"
     />,
-    { ...OG_SIZE, fonts, headers: getRateCacheHeaders(trip.rateYear) },
+    { ...OG_SIZE, fonts, headers: pinnedRateCacheHeaders },
   );
 }

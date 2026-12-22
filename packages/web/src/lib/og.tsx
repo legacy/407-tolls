@@ -33,9 +33,9 @@ function buildOgImageUrl(
   query: Query,
   rateYear: RateYear,
 ): string {
-  const params = new URLSearchParams({ route, v: String(rateYear) });
+  const params = new URLSearchParams({ route, rateYear: String(rateYear) });
   for (const [key, value] of Object.entries(query)) {
-    if (key !== "route" && key !== "v" && typeof value === "string") params.set(key, value);
+    if (key !== "route" && key !== "rateYear" && key !== "v" && typeof value === "string") params.set(key, value);
   }
   return `/api/og/${endpoint}?${params}`;
 }
@@ -123,6 +123,7 @@ export interface OgCardProps {
   entryName: string;
   exitName: string;
   roundTrip?: boolean;
+  rateYear?: RateYear;
   priceContent: ReactElement;
   pills: string[];
   ctaText: string;
@@ -133,6 +134,7 @@ export function OgCard({
   entryName,
   exitName,
   roundTrip = false,
+  rateYear,
   priceContent,
   pills,
   ctaText,
@@ -195,7 +197,15 @@ export function OgCard({
           <span style={{ fontSize: 22, fontWeight: 700, color: "#3b82f6", letterSpacing: 2 }}>
             407 ETR Calculator
           </span>
-          <span style={{ fontSize: 17, fontWeight: 600, color: "#64748b" }}>{label}</span>
+          {rateYear === undefined ? (
+            <span style={{ fontSize: 17, fontWeight: 600, color: "#64748b" }}>{label}</span>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span style={{ fontSize: 23, fontWeight: 600, color: "#a3b4cc" }}>{label}</span>
+              <span style={{ width: 1, height: 22, backgroundColor: "#3b4b63" }} />
+              <span style={{ fontSize: 29, fontWeight: 700, color: "#e2e8f0" }}>{rateYear} rates</span>
+            </div>
+          )}
         </div>
 
         {entryName && exitName && (
