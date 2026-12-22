@@ -49,4 +49,4 @@ This project is open source. Bug reports, rate corrections, and feature PRs are 
 
 ## Disclaimer
 
-Not affiliated with 407 ETR. Estimates use the latest published schedule available in the calculator. Actual charges may vary.
+Not affiliated with 407 ETR. Estimates use published 407 ETR toll rates for the rate year shown. Actual charges may vary.

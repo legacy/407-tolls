@@ -9,20 +9,20 @@ import type {
 } from "../types";
 import { computeCommuteEstimate } from "./commute-estimate";
 
+export const NEARBY_RAMP_LIMIT_PER_END = 2;
+
 function findAdjacentInterchanges({
   anchor,
   sorted,
   indexById,
   direction,
   role,
-  maxResults = 2,
 }: {
   anchor: Interchange;
   sorted: readonly Interchange[];
   indexById: Map<string, number>;
   direction: Direction;
   role: "entry" | "exit";
-  maxResults?: number;
 }): Interchange[] {
   const anchorIdx = indexById.get(anchor.id);
   if (anchorIdx === undefined) return [];
@@ -32,7 +32,7 @@ function findAdjacentInterchanges({
   let left = anchorIdx - 1;
   let right = anchorIdx + 1;
 
-  while (candidates.length < maxResults && (left >= 0 || right < sorted.length)) {
+  while (candidates.length < NEARBY_RAMP_LIMIT_PER_END && (left >= 0 || right < sorted.length)) {
     const leftIc = left >= 0 ? sorted[left] : null;
     const rightIc = right < sorted.length ? sorted[right] : null;
     const leftDist = leftIc ? Math.abs(leftIc.km - anchor.km) : Infinity;
