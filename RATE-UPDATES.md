@@ -8,6 +8,20 @@
 - Verify the first transponder’s monthly and annual lease prices before tax across the published vehicle classes. The app displays one base lease per rate year. If the operator publishes different base prices by class, update the schedule model and the display together.
 - Record the source URL in each year's vehicle file. Keep older schedules intact. If a year's rates have yet to be published, leave that schedule out.
 
+### Capture the published charts
+
+Save the original HTML for each of the five official charts. From the repository root, run the extractor with the saved page and its official URL. For example, for the 2027 light chart:
+
+```sh
+python3 scripts/extract-rate-chart.py /path/to/chart.html \
+  https://www.407etr.com/en/2027-rates-and-fees-for-light-vehicles \
+  > /tmp/2027-light.json
+```
+
+Review the extracted year, directions, weekday and weekend sections, time windows, and fees against the official page. The fixture lists window starts as minutes after midnight and rates in Zone 1–12 order, in cents per kilometre. Fee amounts are in integer cents. Copy the reviewed file to [`packages/core/src/rates/fixtures/`](packages/core/src/rates/fixtures/) using the `<year>-<vehicle class ID>.json` filename. Keep the source fixtures independent of the calculator’s rate tables. An unexpected chart format needs review before the fixture is accepted.
+
+Run `pnpm --filter @407-tolls/core test src/rates/published-rate-charts.test.ts` to compare every modelled rate, time window and fee offline. Investigate any mismatch against the official chart. If a source URL has moved on to another rate year, retain the existing reviewed fixture and record the original source.
+
 ## 2. Update the data and calendar
 
 1. Add the year to [`RateYearSchema`](packages/core/src/types/index.ts).
@@ -36,7 +50,7 @@
 
 ## 3. Verify the calculator and rollover
 
-- Add a few literal rate and fee samples from the published charts to [the rate tests](packages/core/src/rates/rate-schedule.test.ts) and verify a hand-calculated quote for the new year. Run `pnpm turbo lint typecheck test build`. CI validates the committed tables offline.
+- Verify a hand-calculated quote for the new year. Run `pnpm turbo lint typecheck test build`. CI checks the complete rate tables against the reviewed fixtures offline.
 - With `FEATURE_UPCOMING_RATE_NOTICE` enabled, check the local app just before and just after midnight Toronto time on December 1. The notice and comparison appear when the upcoming schedule is loaded. The current estimate still uses the active rates. If a weekday window splits, check each new trip price and its change, then check that the commute range narrows as departure and return windows are selected. The December commute comparison prices the same travel days at the upcoming rates.
 - On the calculator, confirm the December notice points to a comparison only while the current estimate shows one. Check an incomplete route, a valid route, and the page immediately after activation, when the notice disappears.
 - Keep a calculator draft open across the December notice and the activation instant. Check that each transition refreshes once and restores the draft, even with the device clock set incorrectly. Repeat with session storage unavailable and confirm the page prompts for a manual refresh. After activation, make sure the estimate uses the new rates and the restored time selections are valid for the new schedule.
