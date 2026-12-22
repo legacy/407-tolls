@@ -6,7 +6,6 @@ import { calculateQuote } from "@/lib/calculator/calculate-quote";
 import { useQuoteDraft } from "@/lib/quote-draft/use-quote-draft";
 import type { QuoteDraft } from "@/lib/quote-draft/draft";
 import type {
-  TollPoint,
   Interchange,
   RateYear,
   UpcomingRateChange,
@@ -20,15 +19,13 @@ import { NearbyComparisonView } from "./results/nearby-comparison";
 import { Card } from "./ui/card";
 
 export function ClientApp({
-  gantries,
+  showMap,
   interchanges,
-  highwayGeometry,
   rateYear,
   upcomingRateChange,
 }: {
-  gantries: TollPoint[];
+  showMap: boolean;
   interchanges: Interchange[];
-  highwayGeometry: Array<[number, number]>;
   rateYear: RateYear;
   upcomingRateChange?: UpcomingRateChange;
 }) {
@@ -76,11 +73,10 @@ export function ClientApp({
 
   return (
     <div className="space-y-6">
-      {gantries.length > 0 && (
+      {showMap && (
         <CalculatorMap
-          gantries={gantries}
+          calculatorReady={restored}
           interchanges={interchanges}
-          highwayGeometry={highwayGeometry}
           selectedRoute={selectedRoute}
           onInterchangeClick={handleInterchangeClick}
           entryId={entryId}

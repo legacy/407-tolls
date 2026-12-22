@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useMemo, useState } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { TollPoint, Interchange } from "@407-tolls/core";
+import type { Interchange } from "@407-tolls/core";
 import { PolylineSpatialIndex } from "@407-tolls/core";
+import { gantries, highwayGeometry } from "@/data/map";
 import { zoneColors, FREE_DOT_COLOR } from "@/lib/design/tokens";
 
 function getZoneColor(zone: number): string {
@@ -20,35 +21,36 @@ function getAccessLabel(ic: Interchange): string {
   return "";
 }
 
-export function HighwayMap({
-  gantries,
-  interchanges,
-  highwayGeometry,
-  selectedRoute,
-  onInterchangeClick,
-  onUnavailable,
-  entryId,
-  exitId,
-}: {
-  gantries: TollPoint[];
+export interface HighwayMapProps {
   interchanges: Interchange[];
-  highwayGeometry: Array<[number, number]>;
   selectedRoute: { entryId: string; exitId: string } | null;
   onInterchangeClick?: (interchangeId: string) => void;
+  mapReady: boolean;
+  onReady: () => void;
   onUnavailable: () => void;
   entryId?: string;
   exitId?: string;
-}) {
+}
+
+export function HighwayMap({
+  interchanges,
+  selectedRoute,
+  onInterchangeClick,
+  mapReady,
+  onReady,
+  onUnavailable,
+  entryId,
+  exitId,
+}: HighwayMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const [mapReady, setMapReady] = useState(false);
   const onClickRef = useRef(onInterchangeClick);
   onClickRef.current = onInterchangeClick;
   const updateHighlightRef = useRef<((entry?: string, exit?: string) => void) | null>(null);
 
   const spatialIndex = useMemo(
     () => highwayGeometry.length > 0 ? new PolylineSpatialIndex(highwayGeometry) : null,
-    [highwayGeometry],
+    [],
   );
 
   const updateRouteRef = useRef<((route: { entryId: string; exitId: string } | null) => void) | null>(null);
@@ -434,7 +436,7 @@ export function HighwayMap({
           initializeMap();
           if (unavailable) return;
           ready = true;
-          setMapReady(true);
+          onReady();
         } catch {
           showUnavailable();
         }
@@ -454,7 +456,7 @@ export function HighwayMap({
       updateRouteRef.current = null;
       updateHighlightRef.current = null;
     };
-  }, [gantries, interchanges, highwayGeometry, onUnavailable, spatialIndex]);
+  }, [interchanges, onReady, onUnavailable, spatialIndex]);
 
   useEffect(() => {
     if (mapReady) updateRouteRef.current?.(selectedRoute);
@@ -464,7 +466,5 @@ export function HighwayMap({
     if (mapReady) updateHighlightRef.current?.(entryId, exitId);
   }, [entryId, exitId, mapReady]);
 
-  return (
-    <div ref={containerRef} className="h-[280px] w-full rounded-t-xl sm:h-[320px]" />
-  );
+  return <div ref={containerRef} className="h-full w-full" inert={!mapReady} />;
 }

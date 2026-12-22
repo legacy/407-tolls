@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { getRateYear, TOLL_TIME_ZONE } from "@407-tolls/core";
 import type { Metadata } from "next";
-import { gantries, interchanges, highwayGeometry } from "@/data";
+import { interchanges } from "@/data";
+import { gantries } from "@/data/map";
 import { ClientApp } from "@/components/client-app";
 import { BASE_URL } from "@/lib/constants";
 import { getVisibleRateChange } from "@/lib/upcoming-rate-change";
@@ -60,9 +61,8 @@ export default function Home() {
         )}
         <Suspense>
           <ClientApp
-            gantries={gantries}
+            showMap={gantries.length > 0}
             interchanges={interchanges}
-            highwayGeometry={highwayGeometry}
             rateYear={getRateYear(now)}
             upcomingRateChange={upcomingSchedule}
           />
