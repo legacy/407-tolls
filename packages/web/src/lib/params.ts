@@ -1,4 +1,3 @@
-import type { RateYear } from "@407-tolls/core";
 import type { TollQueryParams, CommuteQueryParams, Query } from "./types";
 import { buildSlugRoute } from "./slugs";
 import { defaultQuoteTransponder, getSavedQuoteOptions } from "./quote-input";
@@ -24,22 +23,6 @@ function buildCommuteSearchParams(params: CommuteQueryParams): URLSearchParams {
   if (params.returnSlot) result.set("return", params.returnSlot);
   if (params.weekendReturnSlot) result.set("weekendReturn", params.weekendReturnSlot);
   return result;
-}
-
-export function buildTollApiUrl(params: TollQueryParams, rateYear: RateYear): string {
-  const query = buildTollSearchParams(params);
-  query.set("entry", params.entryId);
-  query.set("exit", params.exitId);
-  query.set("rateYear", String(rateYear));
-  return `/api/toll?${query}`;
-}
-
-export function buildCommuteApiUrl(params: CommuteQueryParams, rateYear: RateYear): string {
-  const query = buildCommuteSearchParams(params);
-  query.set("entry", params.entryId);
-  query.set("exit", params.exitId);
-  query.set("rateYear", String(rateYear));
-  return `/api/commute?${query}`;
 }
 
 export function buildTripShareUrl(params: TollQueryParams): string {

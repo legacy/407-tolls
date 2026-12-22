@@ -1,11 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { GET as getToll } from "@/app/api/toll/route";
 import { GET as getCommute } from "@/app/api/commute/route";
-import { buildCommuteApiUrl, buildTollApiUrl } from "../params";
 
 const rollover = Date.parse("2027-01-01T05:00:00Z");
 const cacheable = "public, max-age=3600, stale-while-revalidate=86400";
-const route = { entryId: "25", exitId: "33", vehicleClassId: "light", hasTransponder: true } as const;
+const route = "entry=25&exit=33&vehicleClass=light&transponder=true";
 const origin = "http://localhost";
 
 afterEach(() => vi.useRealTimers());
@@ -14,26 +13,24 @@ it.each([
   {
     name: "trip",
     getQuote: getToll,
-    url: buildTollApiUrl({ ...route, dayType: "weekday", slot: "7am" }, 2026),
+    url: `/api/toll?${route}&day=weekday&slot=7am`,
     prices: { 2026: { totalCents: 1802 }, 2027: { totalCents: 2142 } },
   },
   {
     name: "commute",
     getQuote: getCommute,
-    url: buildCommuteApiUrl({
-      ...route,
+    url: `/api/commute?${route}&${new URLSearchParams({
       tripType: "round_trip",
-      commuteDays: [1, 2, 3, 4, 5],
-      goSlot: "7am",
-      returnSlot: "330pm",
-      weekendGoSlot: "10am",
-      weekendReturnSlot: "7pm",
-    }, 2026),
+      days: "1,2,3,4,5",
+      departure: "7am",
+      return: "330pm",
+      weekendDeparture: "10am",
+      weekendReturn: "7pm",
+    })}`,
     prices: { 2026: { perMonthCents: 76239 }, 2027: { perMonthCents: 90682 } },
   },
 ])("pins explicit $name prices and uses the same cache policy across rollover", async ({ name, getQuote, url, prices }) => {
   const incoming = new URL(url, origin);
-  expect(incoming.searchParams.get("rateYear")).toBe("2026");
   vi.useFakeTimers({ toFake: ["Date"] });
 
   for (const activeYear of [2026, 2027] as const) {

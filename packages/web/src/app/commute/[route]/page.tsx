@@ -15,8 +15,6 @@ import { SharedCommuteTiming } from "@/components/results/shared-quote-timing";
 import { CommutePageClient } from "./commute-page-client";
 
 // Next.js statically analyzes this value, so it must be a literal.
-export const revalidate = 86400;
-
 interface PageProps {
   params: Promise<{ route: string }>;
   searchParams: Promise<Query>;
