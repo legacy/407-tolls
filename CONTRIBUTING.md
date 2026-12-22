@@ -27,11 +27,7 @@ The announcement for a configured schedule opens on December 1 of the preceding 
 
 ## Rate data
 
-Rate tables and fees live in year-specific folders under `packages/core/src/rates/vehicles/`. Each year contains the five vehicle classes. Keep published tables intact for historical comparison.
-
-To add a schedule, add its year to `RateYearSchema`, create the vehicle tables and fee entries, and register the published effective instant and weekday windows in `packages/core/src/rates/rate-year.ts`. Add the applicable holiday dates in `holidays.ts` and verify the rollover tests. All five tables should cover both directions, every configured weekday and weekend window, and all 12 zones. Use the [official 407 ETR charts](https://www.407etr.com/en/rates) as the source.
-
-The calculator selects the latest effective schedule. If the Toronto calendar year moves ahead of the latest effective schedule, the site keeps that schedule and displays a notice about the older rates.
+See the [annual rate update guide](RATE-UPDATES.md) for the data, holiday calendar, and release checklist.
 
 Zone boundaries in `packages/core/src/zones/zone-boundaries.ts` are derived from the 407 ETR toll calculator API.
 
