@@ -163,7 +163,7 @@ export function ClientApp({
                 <p className="text-sm font-medium text-slate-500">
                   {routeError ? "Estimate unavailable" : "Select your route"}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-600">
                   {routeError ?? "Pick entry and exit interchanges or click the map"}
                 </p>
               </div>

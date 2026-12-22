@@ -61,7 +61,7 @@ export function SearchableSelect<T extends SearchableSelectOption>({
       <div className="relative">
         <ComboboxInput
           ref={inputRef}
-          className="block w-full cursor-pointer appearance-none bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          className="block w-full cursor-pointer appearance-none bg-transparent text-sm text-slate-900 placeholder:text-slate-600 focus:outline-none"
           value={query ?? selected?.label ?? ""}
           displayValue={(o: T | null) => o?.label ?? ""}
           onChange={(e) => setQuery(e.target.value)}
@@ -71,7 +71,7 @@ export function SearchableSelect<T extends SearchableSelectOption>({
 
         <ComboboxOptions className="absolute left-0 right-0 z-50 mt-2 max-h-52 overflow-y-auto overflow-x-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
           {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-slate-400">No results</div>
+            <div className="px-3 py-2 text-xs text-slate-600">No results</div>
           ) : (
             filtered.map((o) => (
               <ComboboxOption

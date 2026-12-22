@@ -76,7 +76,7 @@ export function TimeChart({
         </div>
 
         <svg
-          className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -125,7 +125,7 @@ export function TimeChart({
 function SectionHeader({ label }: { label: string }) {
   return (
     <tr>
-      <td colSpan={3} className="px-6 pb-1.5 pt-3 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+      <td colSpan={3} className="px-6 pb-1.5 pt-3 text-[11px] font-medium uppercase tracking-wider text-slate-600">
         {label}
       </td>
     </tr>
@@ -166,14 +166,14 @@ function SlotRow({
       </td>
       <td className={`whitespace-nowrap py-2.5 pl-2 pr-6 text-right tabular-nums ${
         isCheapest
-          ? "font-semibold text-emerald-600"
+          ? "font-semibold text-emerald-700"
           : isCurrent
             ? "font-semibold text-blue-700"
             : "text-slate-500"
       }`}>
         {formatDollars(slot.totalCents)}
         {isCheapest && (
-          <span className="ml-1.5 text-[10px] font-medium text-emerald-500">Lowest</span>
+          <span className="ml-1.5 text-[10px] font-medium">Lowest</span>
         )}
       </td>
     </tr>

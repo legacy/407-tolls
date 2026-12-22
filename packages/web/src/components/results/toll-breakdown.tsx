@@ -63,7 +63,7 @@ export function TollBreakdownView({
               <DirectionBadge direction={breakdown.direction} />
               {isPeak && <Badge variant="warning">Peak</Badge>}
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-600">
               {vehicleClass.name} · {totalDistanceKm.toFixed(1)} km across {breakdown.perZone.length}{" "}
               {breakdown.perZone.length === 1 ? "zone" : "zones"}
             </p>
@@ -111,7 +111,7 @@ export function TollBreakdownView({
       <CardBody padding="none">
         <table className="w-full text-xs min-[360px]:text-sm">
           <thead>
-            <tr className="border-b border-slate-100 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
+            <tr className="border-b border-slate-100 text-left text-xs font-medium uppercase tracking-wider text-slate-600">
               <th className="py-3 pl-4 pr-1 sm:px-6">Zone</th>
               <th className="px-1 py-3 text-right sm:px-6">Distance</th>
               <th className="px-1 py-3 text-right sm:px-6">Rate</th>
@@ -152,7 +152,7 @@ export function TollBreakdownView({
               <span className="tabular-nums">{formatDollars(breakdown.tripChargeCents)}</span>
             </div>
             {breakdown.cameraChargeCents > 0 && (
-              <div className="flex justify-between text-sm text-amber-600">
+              <div className="flex justify-between text-sm text-amber-800">
                 <span>Camera charge (no transponder)</span>
                 <span className="tabular-nums">{formatDollars(breakdown.cameraChargeCents)}</span>
               </div>

@@ -26,22 +26,22 @@ function AlternativeRow({
     >
       <div className="min-w-0">
         <p className="text-sm font-medium text-slate-900">
-          {label} <span className="text-blue-600">{alternative.interchange.name}</span>
+          {label} <span className="text-blue-700">{alternative.interchange.name}</span>
         </p>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-600">
           instead of {currentName}
           {extraKm !== 0 && (
-            <span className="ml-1 text-slate-400">
+            <span className="ml-1">
               ({extraKm > 0 ? "+" : ""}{extraKm.toFixed(1)} km on 407)
             </span>
           )}
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-sm font-semibold text-emerald-600">
+        <p className="text-sm font-semibold text-emerald-800">
           -{formatDollars(savingsPerMonth)}/mo
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-600">
           -{formatDollars(savingsPerMonth * 12)}/yr
         </p>
       </div>
@@ -85,7 +85,7 @@ export function NearbyComparisonView({
       <CardBody className="space-y-0">
         <div className="mb-1">
           <h3 className="text-sm font-semibold text-slate-900">Could you save more?</h3>
-          <p className="text-xs text-slate-400">Nearby interchanges with lower monthly costs</p>
+          <p className="text-xs text-slate-600">Nearby interchanges with lower monthly costs</p>
         </div>
 
         <div className="divide-y divide-slate-100">
@@ -99,7 +99,7 @@ export function NearbyComparisonView({
           ))}
         </div>
 
-        <p className="mt-2 text-[11px] text-slate-400">
+        <p className="mt-2 text-[11px] text-slate-600">
           Savings based on your commute schedule. Does not include extra driving time to the alternate interchange.
         </p>
       </CardBody>

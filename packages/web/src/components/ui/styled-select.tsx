@@ -38,7 +38,7 @@ export function StyledSelect({
           >
             <span className="truncate">{selected?.label ?? (value || placeholder)}</span>
             <svg
-              className="h-4 w-4 shrink-0 text-slate-400"
+              className="h-4 w-4 shrink-0 text-slate-500"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"

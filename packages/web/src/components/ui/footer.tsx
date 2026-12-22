@@ -2,12 +2,12 @@ export function Footer() {
   return (
     <footer className="border-t border-slate-100">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-600">
           <a
             href="https://www.407etr.com/en/rates"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-slate-500 hover:text-blue-600 transition-colors"
+            className="hover:text-blue-600 transition-colors"
           >
             Official rates and fees
           </a>

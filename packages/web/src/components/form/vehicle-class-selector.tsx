@@ -80,7 +80,7 @@ function VehicleOption({
         className={`flex min-h-11 min-w-0 grow basis-1/4 flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center transition-all duration-150 @min-[19rem]:basis-0 ${
           selected
             ? "bg-blue-50 text-blue-600 ring-1 ring-blue-200"
-            : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+            : "text-slate-600 hover:bg-slate-50 hover:text-slate-700"
         }`}
       >
         {vehicleIcons[vehicleClass.id]}

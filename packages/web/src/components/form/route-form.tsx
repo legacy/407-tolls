@@ -67,12 +67,12 @@ export function RouteForm({
   const renderInterchangeOption = (o: (typeof interchangeOptions)[number]) => (
     <>
       <div className="text-sm font-medium text-slate-900">{o.label}</div>
-      <div className="flex items-center gap-2 text-xs text-slate-400">
+      <div className="flex items-center gap-2 text-xs text-slate-600">
         <span>Zone {o.zone}</span>
         {o.note && (
           <>
             <span className="h-2.5 w-px bg-slate-200" />
-            <span className="text-amber-500">{o.note}</span>
+            <span className="text-amber-800">{o.note}</span>
           </>
         )}
       </div>
