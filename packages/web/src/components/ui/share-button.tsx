@@ -6,7 +6,7 @@ type CopyFeedback =
   | { url: string; status: "sharing" | "copied" }
   | { url: string; status: "manual"; link: string };
 
-export function ShareButton({ url }: { url: string }) {
+export function ShareButton({ url, compact = true }: { url: string; compact?: boolean }) {
   const [feedback, setFeedback] = useState<CopyFeedback | null>(null);
   const latestShare = useRef(0);
   const current = feedback?.url === url ? feedback : null;
@@ -57,7 +57,9 @@ export function ShareButton({ url }: { url: string }) {
         aria-busy={sharing}
         aria-disabled={sharing}
         title={copied ? "Link copied" : "Share quote"}
-        className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        className={`inline-flex items-center justify-center rounded-lg border border-slate-200 font-medium hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+          compact ? "gap-1.5 px-3 py-1.5 text-xs text-slate-600" : "min-h-10 gap-2 bg-white px-3.5 py-2 text-sm text-slate-700 shadow-sm"
+        }`}
       >
         {copied ? (
           <svg aria-hidden="true" className="size-4 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -72,7 +74,7 @@ export function ShareButton({ url }: { url: string }) {
       </button>
       <span role="status" className="sr-only">{copied ? "Link copied." : manualLink ? recoveryMessage : ""}</span>
       {manualLink && (
-        <div className="col-span-2 min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div className="col-span-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="text-xs text-slate-700">{recoveryMessage}</p>
           <input
             aria-label="Quote link"

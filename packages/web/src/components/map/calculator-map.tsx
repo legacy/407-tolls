@@ -32,13 +32,25 @@ function MapViewport({ calculatorReady, ...props }: MapViewportProps) {
     return () => observer.disconnect();
   }, [calculatorReady, status]);
 
+  const choosingEntry = props.selectionTarget === "entry";
+  const replacing = choosingEntry ? props.entryId : props.exitId;
+  const target = choosingEntry ? "entrance" : "exit";
+  const selectionPrompt = replacing ? `Select a new ${target}` : `Select an ${target}`;
+
   return (
-    <div ref={viewport} className="relative h-[280px] w-full overflow-hidden rounded-t-xl sm:h-[320px]">
-      <Suspense fallback={null}>
-        {status !== "waiting" && <HighwayMap {...props} mapReady={status === "ready"} onReady={showMap} />}
-      </Suspense>
-      {status !== "ready" && <MapPlaceholder loading={status === "loading"} />}
-    </div>
+    <>
+      {props.onInterchangeClick && (
+        <p role="status" className="flex min-h-10 items-center px-3 text-sm font-medium text-slate-700 sm:px-4">
+          {status === "ready" ? selectionPrompt : ""}
+        </p>
+      )}
+      <div ref={viewport} className="relative h-[280px] w-full overflow-hidden rounded-lg sm:h-[320px]">
+        <Suspense fallback={null}>
+          {status !== "waiting" && <HighwayMap {...props} mapReady={status === "ready"} onReady={showMap} />}
+        </Suspense>
+        {status !== "ready" && <MapPlaceholder loading={status === "loading"} />}
+      </div>
+    </>
   );
 }
 

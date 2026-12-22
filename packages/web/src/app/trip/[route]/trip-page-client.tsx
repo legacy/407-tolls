@@ -6,8 +6,8 @@ import { getVehicleClass } from "@407-tolls/core";
 import { TollBreakdownView } from "@/components/results/toll-breakdown";
 import { TimeChart } from "@/components/results/time-chart";
 import { TransponderField } from "@/components/form/transponder-field";
-import { EditQuoteLink } from "@/components/results/edit-quote-link";
-import { buildTripEditUrl } from "@/lib/params";
+import { SharedQuoteHeader } from "@/components/results/shared-quote-header";
+import { buildTripEditUrl, buildTripShareUrl } from "@/lib/params";
 
 export function TripPageClient({
   breakdown,
@@ -38,27 +38,23 @@ export function TripPageClient({
 
   const active = hasTransponder ? breakdown : breakdownWithout;
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: active.rateYear });
+  const settings = {
+    entryId, exitId, vehicleClassId, hasTransponder,
+    dayType: active.timeSlot.dayType, slot: active.timeSlot.slot,
+  };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h2 className="text-xl font-semibold text-slate-900">
-          {entryName} to {exitName}
-        </h2>
-        <EditQuoteLink
-          quote="trip"
-          href={buildTripEditUrl({
-            entryId, exitId, vehicleClassId, hasTransponder,
-            dayType: active.timeSlot.dayType, slot: active.timeSlot.slot,
-          })}
-        />
-      </div>
+      <SharedQuoteHeader
+        title={`${entryName} to ${exitName}`}
+        quote="trip"
+        editUrl={buildTripEditUrl(settings)}
+        shareUrl={buildTripShareUrl(settings)}
+      />
 
       <TollBreakdownView
         breakdown={active}
         rateComparison={hasTransponder ? rateComparison : rateComparisonWithout}
-        entryId={entryId}
-        exitId={exitId}
         vehicleClassId={vehicleClassId}
         hasTransponder={hasTransponder}
         accountFeePlacement="breakdown"

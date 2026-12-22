@@ -5,7 +5,6 @@ import { getVehicleClass } from "@407-tolls/core";
 import { Card, CardBody } from "../ui/card";
 import { ShareButton } from "../ui/share-button";
 import { formatCommuteDays } from "@/lib/format";
-import { buildCommuteShareUrl } from "@/lib/params";
 import { TransponderCallout } from "../ui/transponder-callout";
 import { CommuteCostBreakdown } from "./commute-cost-breakdown";
 import { CommuteMonthlyPrices } from "./commute-monthly-prices";
@@ -19,9 +18,7 @@ export function CommuteBreakdown({
   tripType,
   commuteDays,
   hasTransponder,
-  entryId,
-  exitId,
-  shareParams,
+  shareUrl,
   timing,
   children,
 }: {
@@ -33,14 +30,7 @@ export function CommuteBreakdown({
   tripType: TripType;
   commuteDays: DayOfWeek[];
   hasTransponder: boolean;
-  entryId: string;
-  exitId: string;
-  shareParams: {
-    goSlot: string;
-    returnSlot?: string;
-    weekendGoSlot: string;
-    weekendReturnSlot?: string;
-  };
+  shareUrl?: string;
   timing?: React.ReactNode;
   children?: React.ReactNode;
 }) {
@@ -49,20 +39,10 @@ export function CommuteBreakdown({
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: estimate.rateYear });
   const isRoundTrip = tripType === "round_trip";
 
-  const shareUrl = buildCommuteShareUrl({
-    entryId,
-    exitId,
-    vehicleClassId,
-    tripType,
-    commuteDays,
-    hasTransponder,
-    ...shareParams,
-  });
-
   return (
     <Card>
       <CardBody className="space-y-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+        <div className={shareUrl ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2" : undefined}>
           <div className="min-w-0">
             <h3 className="text-base font-semibold text-slate-950">Commute estimate</h3>
             <p className="mt-0.5 text-sm text-slate-700">{entryName} to {exitName}</p>
@@ -70,7 +50,7 @@ export function CommuteBreakdown({
               {vehicleClass.name} · {dayLabels} · {isRoundTrip ? "Round trip" : "One way"}
             </p>
           </div>
-          <ShareButton url={shareUrl} />
+          {shareUrl && <ShareButton url={shareUrl} />}
         </div>
 
         <CommuteMonthlyPrices

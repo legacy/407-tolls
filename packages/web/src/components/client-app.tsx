@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { calculateQuote } from "@/lib/calculator/calculate-quote";
 import { resolveInterchangeRoute } from "@/lib/load-toll-points";
+import { buildCommuteShareUrl, buildTripShareUrl } from "@/lib/params";
 import { useQuoteDraft } from "@/lib/quote-draft/use-quote-draft";
 import type { QuoteDraft } from "@/lib/quote-draft/draft";
 import type {
@@ -40,6 +41,7 @@ export function ClientApp({
   const { draft, restored, updateDraft } = useQuoteDraft(searchParams.toString(), rateYear);
   const { entryId, exitId, mode } = draft;
   const [activeField, setActiveField] = useState<"entry" | "exit">("entry");
+  const mapTarget = !entryId ? "entry" : !exitId ? "exit" : activeField;
   const formRegion = useRef<HTMLElement>(null);
   const mapRegion = useRef<HTMLElement>(null);
   const quote = useMemo(
@@ -68,8 +70,7 @@ export function ClientApp({
         setActiveField(entryId ? "exit" : "entry");
         return;
       }
-      // Fill entry first if empty, otherwise use activeField
-      if (!entryId || activeField === "entry") {
+      if (mapTarget === "entry") {
         updateDraft({ entryId: interchangeId });
         setActiveField("exit");
       } else {
@@ -77,7 +78,7 @@ export function ClientApp({
         setActiveField("entry");
       }
     },
-    [activeField, entryId, exitId, updateDraft],
+    [mapTarget, entryId, exitId, updateDraft],
   );
 
   function handleModeChange(newMode: QuoteDraft["mode"]) {
@@ -112,7 +113,13 @@ export function ClientApp({
                 <TollBreakdownView
                   breakdown={quote.result}
                   rateComparison={quote.rateComparison}
-                  {...quote.selection}
+                  shareUrl={buildTripShareUrl({
+                    ...quote.selection,
+                    vehicleClassId: quote.vehicleClassId,
+                    hasTransponder: quote.hasTransponder,
+                    dayType: quote.result.timeSlot.dayType,
+                    slot: quote.result.timeSlot.slot,
+                  })}
                   vehicleClassId={quote.vehicleClassId}
                   hasTransponder={quote.hasTransponder}
                 />
@@ -129,8 +136,14 @@ export function ClientApp({
                   tripType={quote.tripType}
                   commuteDays={quote.commuteDays}
                   hasTransponder={quote.hasTransponder}
-                  {...quote.selection}
-                  shareParams={quote.shareParams}
+                  shareUrl={buildCommuteShareUrl({
+                    ...quote.selection,
+                    ...quote.shareParams,
+                    vehicleClassId: quote.vehicleClassId,
+                    tripType: quote.tripType,
+                    commuteDays: quote.commuteDays,
+                    hasTransponder: quote.hasTransponder,
+                  })}
                 />
                 <NearbyComparisonView
                   comparison={quote.nearby}
@@ -186,6 +199,7 @@ export function ClientApp({
               interchanges={interchanges}
               selectedRoute={selectedRoute}
               onInterchangeClick={handleInterchangeClick}
+              selectionTarget={mapTarget}
               entryId={entryId}
               exitId={exitId}
             />

@@ -5,7 +5,6 @@ import { Badge } from "../ui/badge";
 import { ShareButton } from "../ui/share-button";
 import { zoneColors } from "@/lib/design/tokens";
 import { formatDollars } from "@/lib/format";
-import { buildTripShareUrl } from "@/lib/params";
 import { TransponderCallout } from "../ui/transponder-callout";
 import { UpcomingTripRates } from "./upcoming-rate-comparison";
 import { TripAccountFee } from "./trip-account-fee";
@@ -34,8 +33,7 @@ function ZoneBadge({ zone }: { zone: Zone }) {
 export function TollBreakdownView({
   breakdown,
   rateComparison,
-  entryId,
-  exitId,
+  shareUrl,
   vehicleClassId,
   hasTransponder,
   accountFeePlacement = "summary",
@@ -44,8 +42,7 @@ export function TollBreakdownView({
 }: {
   breakdown: TollBreakdown;
   rateComparison?: TripRateComparison;
-  entryId: string;
-  exitId: string;
+  shareUrl?: string;
   vehicleClassId: VehicleClassId;
   hasTransponder: boolean;
   accountFeePlacement?: "summary" | "breakdown";
@@ -61,27 +58,17 @@ export function TollBreakdownView({
   return (
     <Card>
       <CardHeader className="space-y-4 max-sm:px-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+        <div className={shareUrl ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2" : undefined}>
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="text-sm font-semibold text-slate-900">Toll Estimate</h2>
               <DirectionBadge direction={breakdown.direction} />
             </div>
             <p className="mt-0.5 text-xs text-slate-600">
-              {vehicleClass.name} · {totalDistanceKm.toFixed(1)} km across {breakdown.perZone.length}{" "}
-              {breakdown.perZone.length === 1 ? "zone" : "zones"}
+              {vehicleClass.name} · {totalDistanceKm.toFixed(1)} km
             </p>
           </div>
-          <ShareButton
-            url={buildTripShareUrl({
-              entryId,
-              exitId,
-              vehicleClassId,
-              hasTransponder,
-              dayType: breakdown.timeSlot.dayType,
-              slot: breakdown.timeSlot.slot,
-            })}
-          />
+          {shareUrl && <ShareButton url={shareUrl} />}
         </div>
         <div className="space-y-1.5">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">

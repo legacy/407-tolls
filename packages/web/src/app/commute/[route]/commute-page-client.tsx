@@ -14,8 +14,8 @@ import { getVehicleClass } from "@407-tolls/core";
 import { CommuteBreakdown } from "@/components/results/commute-breakdown";
 import { NearbyComparisonView } from "@/components/results/nearby-comparison";
 import { TransponderField } from "@/components/form/transponder-field";
-import { EditQuoteLink } from "@/components/results/edit-quote-link";
-import { buildCommuteEditUrl } from "@/lib/params";
+import { SharedQuoteHeader } from "@/components/results/shared-quote-header";
+import { buildCommuteEditUrl, buildCommuteShareUrl } from "@/lib/params";
 
 export function CommutePageClient({
   estimate,
@@ -64,15 +64,12 @@ export function CommutePageClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h2 className="text-xl font-semibold text-slate-900">
-          {entryName} to {exitName}
-        </h2>
-        <EditQuoteLink
-          quote="commute"
-          href={buildCommuteEditUrl(editSettings)}
-        />
-      </div>
+      <SharedQuoteHeader
+        title={`${entryName} to ${exitName}`}
+        quote="commute"
+        editUrl={buildCommuteEditUrl(editSettings)}
+        shareUrl={buildCommuteShareUrl(editSettings)}
+      />
 
       <CommuteBreakdown
         estimate={active}
@@ -83,9 +80,6 @@ export function CommutePageClient({
         tripType={tripType}
         commuteDays={commuteDays}
         hasTransponder={hasTransponder}
-        entryId={entryId}
-        exitId={exitId}
-        shareParams={shareParams}
         timing={timing}
       >
         <TransponderField vehicleClass={vehicleClass} commute checked={hasTransponder} onChange={setHasTransponder} />

@@ -7,6 +7,7 @@ import type { Interchange } from "@407-tolls/core";
 import { PolylineSpatialIndex } from "@407-tolls/core";
 import { gantries, highwayGeometry } from "@/data/map";
 import { zoneColors, FREE_DOT_COLOR } from "@/lib/design/tokens";
+import { createInterchangePopup } from "./interchange-popup";
 import { trackRouteCamera } from "./route-camera";
 
 function getZoneColor(zone: number): string {
@@ -26,6 +27,7 @@ export interface HighwayMapProps {
   interchanges: Interchange[];
   selectedRoute: { entryId: string; exitId: string } | null;
   onInterchangeClick?: (interchangeId: string) => void;
+  selectionTarget: "entry" | "exit";
   mapReady: boolean;
   onReady: () => void;
   onUnavailable: () => void;
@@ -37,6 +39,7 @@ export function HighwayMap({
   interchanges,
   selectedRoute,
   onInterchangeClick,
+  selectionTarget,
   mapReady,
   onReady,
   onUnavailable,
@@ -45,8 +48,9 @@ export function HighwayMap({
 }: HighwayMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const onClickRef = useRef(onInterchangeClick);
-  onClickRef.current = onInterchangeClick;
+  const selection = { onInterchangeClick, selectionTarget, entryId, exitId };
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
   const updateHighlightRef = useRef<((entry?: string, exit?: string) => void) | null>(null);
 
   const spatialIndex = useMemo(
@@ -110,35 +114,7 @@ export function HighwayMap({
         id: "selected-route-line",
         type: "line",
         source: "selected-route",
-        paint: { "line-color": "#3b82f6", "line-width": 4 },
-      });
-
-      // Route markers (A/B)
-      map.addSource("route-markers", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-      map.addLayer({
-        id: "route-markers",
-        type: "circle",
-        source: "route-markers",
-        paint: {
-          "circle-radius": 10,
-          "circle-color": "#1e293b",
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 3,
-        },
-      });
-      map.addLayer({
-        id: "route-markers-labels",
-        type: "symbol",
-        source: "route-markers",
-        layout: {
-          "text-field": ["get", "label"],
-          "text-size": 12,
-          "text-allow-overlap": true,
-        },
-        paint: { "text-color": "#ffffff" },
+        paint: { "line-color": "#2563eb", "line-width": 4 },
       });
 
       // Gantry dots
@@ -201,7 +177,7 @@ export function HighwayMap({
         },
       });
 
-      // Partial interchanges (EB-only or WB-only): smaller dot with dashed ring
+      // Partial interchanges (EB-only or WB-only): smaller dot with an outer ring
       map.addLayer({
         id: "interchanges-partial-outer",
         type: "circle",
@@ -245,8 +221,9 @@ export function HighwayMap({
           "text-allow-overlap": true,
         },
         paint: {
-          "text-color": ["get", "color"],
-          "text-opacity": 0.7,
+          "text-color": "#334155",
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 1,
         },
         minzoom: 10,
       });
@@ -275,21 +252,22 @@ export function HighwayMap({
         map.getCanvas().style.cursor = "pointer";
         const f = e.features?.[0];
         if (!f || f.geometry.type !== "Point") return;
-        const note = f.properties.note;
-        const noteHtml = note
-          ? `<div style="font-size:10px;color:#f59e0b;font-weight:500;margin-top:2px">${note}</div>`
-          : "";
-        const clickHint = onClickRef.current
-          ? `<div style="font-size:10px;color:#3b82f6;margin-top:3px">Click to select</div>`
-          : "";
+        const { onInterchangeClick, selectionTarget, entryId, exitId } = selectionRef.current;
+        let action: string | undefined;
+        if (onInterchangeClick) {
+          if (f.properties.id === entryId) action = "Remove entrance";
+          else if (f.properties.id === exitId) action = "Remove exit";
+          else action = selectionTarget === "entry" ? "Set as entrance" : "Set as exit";
+        }
+
         popup
           .setLngLat(f.geometry.coordinates.slice() as [number, number])
-          .setHTML(
-            `<div style="font-size:13px;font-weight:500">${f.properties.name}</div>` +
-            `<div style="font-size:11px;color:#64748b">Zone ${f.properties.zone}</div>` +
-            noteHtml +
-            clickHint,
-          )
+          .setDOMContent(createInterchangePopup({
+            name: f.properties.name,
+            zone: f.properties.zone,
+            note: f.properties.note,
+            action,
+          }))
           .addTo(map);
       }
 
@@ -305,11 +283,14 @@ export function HighwayMap({
         map.on("mouseleave", layerId, hidePopup);
         map.on("click", layerId, (e) => {
           const id = e.features?.[0]?.properties.id;
-          if (id && onClickRef.current) onClickRef.current(id);
+          if (id) {
+            hidePopup();
+            selectionRef.current.onInterchangeClick?.(id);
+          }
         });
       }
 
-      // Entry/exit selection markers (green A, red B)
+      // Keep selected endpoints above the route line and unselected dots.
       map.addSource("selection-markers", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -331,7 +312,7 @@ export function HighwayMap({
         source: "selection-markers",
         layout: {
           "text-field": ["get", "label"],
-          "text-size": 12,
+          "text-size": 13,
           "text-font": ["Open Sans Bold"],
           "text-allow-overlap": true,
         },
@@ -347,7 +328,7 @@ export function HighwayMap({
             features.push({
               type: "Feature",
               geometry: { type: "Point", coordinates: [ic.location.lng, ic.location.lat] },
-              properties: { label: "A", color: "#16a34a" },
+              properties: { label: "A", color: "#166534" },
             });
           }
         }
@@ -357,7 +338,7 @@ export function HighwayMap({
             features.push({
               type: "Feature",
               geometry: { type: "Point", coordinates: [ic.location.lng, ic.location.lat] },
-              properties: { label: "B", color: "#dc2626" },
+              properties: { label: "B", color: "#991b1b" },
             });
           }
         }
@@ -368,12 +349,17 @@ export function HighwayMap({
 
       updateRouteRef.current = (route) => {
         const routeSource = map.getSource("selected-route") as maplibregl.GeoJSONSource;
-        const markerSource = map.getSource("route-markers") as maplibregl.GeoJSONSource;
 
-        // No route selected — clear the line and markers
+        const dotOpacity = route ? 0.6 : 1;
+        for (const layer of icLayers) {
+          map.setPaintProperty(layer, "circle-opacity", dotOpacity);
+          map.setPaintProperty(layer, "circle-stroke-opacity", dotOpacity);
+        }
+        map.setPaintProperty("interchanges-partial-outer", "circle-stroke-opacity", route ? 0.3 : 0.5);
+
+        // No complete route selected — clear the line.
         if (!route) {
           routeSource.setData({ type: "FeatureCollection", features: [] });
-          markerSource.setData({ type: "FeatureCollection", features: [] });
           focusRoute(null);
           return;
         }
@@ -404,15 +390,6 @@ export function HighwayMap({
             properties: {},
           }
           : { type: "FeatureCollection", features: [] });
-
-        // Place A and B markers at entry and exit
-        markerSource.setData({
-          type: "FeatureCollection",
-          features: [
-            { type: "Feature", geometry: { type: "Point", coordinates: entryCoord }, properties: { label: "A" } },
-            { type: "Feature", geometry: { type: "Point", coordinates: exitCoord }, properties: { label: "B" } },
-          ],
-        });
 
         const bounds = new maplibregl.LngLatBounds().extend(entryCoord).extend(exitCoord);
         for (const coordinate of segment) bounds.extend(coordinate);
