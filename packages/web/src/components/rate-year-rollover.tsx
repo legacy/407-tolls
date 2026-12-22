@@ -1,54 +1,30 @@
 "use client";
 
-import { useEffect } from "react";
-import {
-  getNextRateSchedule,
-  getNextYearStart,
-  getRateYear,
-  getCalendarYear,
-  type RateYear,
-} from "@407-tolls/core";
+import { useEffect, useState } from "react";
+import { watchRateTransition } from "@/lib/rate-rollover/watch-rate-transition";
 
 export function RateYearRollover({
-  renderedYear,
-  renderedCalendarYear,
-  nextNoticeAt,
+  serverNow,
+  nextTransitionAt,
 }: {
-  renderedYear: RateYear;
-  renderedCalendarYear: number;
-  nextNoticeAt?: number;
+  serverNow: number;
+  nextTransitionAt: number;
 }) {
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    function checkSchedule() {
-      clearTimeout(timer);
-      const now = Date.now();
-      if (
-        getRateYear(now) !== renderedYear ||
-        getCalendarYear(now) !== renderedCalendarYear ||
-        (nextNoticeAt !== undefined && now >= nextNoticeAt)
-      ) {
-        window.location.reload();
-        return;
-      }
+  const [refreshNeededAt, setRefreshNeededAt] = useState<number>();
 
-      const checkAt = Math.min(
-        getNextRateSchedule(now)?.effectiveAt ?? Infinity,
-        getNextYearStart(renderedCalendarYear),
-        nextNoticeAt ?? Infinity,
-      );
-      timer = setTimeout(checkSchedule, Math.min(checkAt - now, 2 ** 31 - 1));
-    }
+  useEffect(
+    () => watchRateTransition(serverNow, nextTransitionAt, () => setRefreshNeededAt(nextTransitionAt)),
+    [serverNow, nextTransitionAt],
+  );
 
-    checkSchedule();
-    window.addEventListener("pageshow", checkSchedule);
-    document.addEventListener("visibilitychange", checkSchedule);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("pageshow", checkSchedule);
-      document.removeEventListener("visibilitychange", checkSchedule);
-    };
-  }, [renderedYear, renderedCalendarYear, nextNoticeAt]);
+  if (refreshNeededAt !== nextTransitionAt) return null;
 
-  return null;
+  return (
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4 text-sm text-slate-700 sm:px-6">
+      <p role="status">Refresh the page to check for toll rate updates.</p>
+      <button type="button" className="font-medium text-blue-700 underline" onClick={() => window.location.reload()}>
+        Refresh page
+      </button>
+    </div>
+  );
 }

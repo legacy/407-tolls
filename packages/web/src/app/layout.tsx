@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { getRateYear, getCalendarYear, getRateNotice } from "@407-tolls/core";
+import { getRateYear, getCalendarYear, getRateNotice, getNextRateSchedule, getNextYearStart } from "@407-tolls/core";
 import { RateYearRollover } from "@/components/rate-year-rollover";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
@@ -49,16 +49,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const rateYear = getRateYear(now);
   const calendarYear = getCalendarYear(now);
   const notice = isFeatureEnabled("upcomingRateNotice") ? getRateNotice(now) : undefined;
+  const nextTransitionAt = Math.min(
+    getNextRateSchedule(now)?.effectiveAt ?? Infinity,
+    getNextYearStart(calendarYear),
+    notice && !notice.visible ? notice.startsAt : Infinity,
+  );
 
   return (
     <html lang="en" className={inter.className}>
       <body className="min-h-screen overflow-x-hidden bg-slate-50 text-slate-900">
-        <RateYearRollover
-          renderedYear={rateYear}
-          renderedCalendarYear={calendarYear}
-          nextNoticeAt={notice && !notice.visible ? notice.startsAt : undefined}
-        />
         <Header rateYear={rateYear} />
+        <RateYearRollover serverNow={now} nextTransitionAt={nextTransitionAt} />
         {rateYear < calendarYear && (
           <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
             <aside
