@@ -1,4 +1,4 @@
-import { TOLL_TIME_ZONE, type RateComparison } from "@407-tolls/core";
+import { TOLL_TIME_ZONE } from "@407-tolls/core";
 import { formatDollars } from "@/lib/format";
 
 const effectiveDateFormat = new Intl.DateTimeFormat("en-CA", {
@@ -28,31 +28,11 @@ export function RateChangeBadge({ changeCents, unit }: { changeCents: number; un
   );
 }
 
-export function UpcomingRateSummary({
-  comparison,
-  unit,
-  showDate = true,
-}: {
-  comparison: RateComparison;
-  unit: "trip" | "month";
-  showDate?: boolean;
-}) {
-  const { effectiveAt, nextCents, changeCents } = comparison;
-  const monthly = unit === "month";
-  const changeLabel = formatRateChange(changeCents, unit);
-
-  return (
-    <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 ${showDate ? "border-t border-slate-200 pt-3" : "rounded-lg bg-slate-50 px-3 py-2"}`}>
-      <div>
-        {showDate && <p className="text-sm font-semibold text-slate-900">Rates from {formatRateEffectiveDate(effectiveAt)}</p>}
-        <p className="mt-0.5 text-xs text-slate-600">
-          {changeLabel}{monthly && " for the same travel days"}
-        </p>
-      </div>
-      <p className="text-base font-semibold tabular-nums text-slate-950">
-        {formatDollars(nextCents)}
-        {monthly && <span className="ml-0.5 text-xs font-normal text-slate-600">/mo</span>}
-      </p>
-    </div>
-  );
+export function formatMonthlyChangeRange(low: number, high: number): string {
+  if (low === high) return formatRateChange(low, "month");
+  if (low > 0) return `${formatDollars(low)}–${formatDollars(high)} more per month`;
+  if (high < 0) return `${formatDollars(-high)}–${formatDollars(-low)} less per month`;
+  if (low === 0) return `No change to ${formatRateChange(high, "month")}`;
+  if (high === 0) return `${formatRateChange(low, "month")} to no change`;
+  return `${formatDollars(-low)} less to ${formatRateChange(high, "month")}`;
 }

@@ -1,6 +1,6 @@
 import { formatTimeWindow, type TripRateComparison } from "@407-tolls/core";
-import { formatDollars } from "@/lib/format";
-import { formatRateEffectiveDate, RateChangeBadge } from "./upcoming-rate-summary";
+import { formatDollars, formatTimeWindowLabel } from "@/lib/format";
+import { formatRateChange, formatRateEffectiveDate, RateChangeBadge } from "./upcoming-rate-summary";
 
 export function UpcomingTripRates({ comparison }: { comparison: TripRateComparison }) {
   if (!("windows" in comparison)) {
@@ -22,11 +22,17 @@ export function UpcomingTripRates({ comparison }: { comparison: TripRateComparis
   return (
     <div className="border-t border-slate-200 pt-3">
       <p className="text-sm font-semibold text-slate-900">From {formatRateEffectiveDate(comparison.effectiveAt)}</p>
-      <dl className="mt-2 divide-y divide-slate-200 rounded-lg bg-slate-50 px-3">
-        {comparison.windows.map(({ startMinute, endMinute, nextCents }) => (
-          <div key={startMinute} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
-            <dt className="text-sm text-slate-700">{formatTimeWindow(startMinute, endMinute)}</dt>
-            <dd className="text-sm font-semibold tabular-nums text-slate-950">{formatDollars(nextCents)}</dd>
+      <p className="mt-0.5 text-xs text-slate-600">Your weekday entry window splits under the new rates.</p>
+      <dl className="mt-2 divide-y divide-slate-100 border-y border-slate-100">
+        {comparison.windows.map(({ startMinute, endMinute, nextCents, changeCents }) => (
+          <div key={startMinute} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 py-2">
+            <dt className="text-sm font-medium text-slate-700">
+              {formatTimeWindowLabel(formatTimeWindow(startMinute, endMinute))}
+            </dt>
+            <dd className="text-right tabular-nums">
+              <span className="block text-sm font-semibold text-slate-950">{formatDollars(nextCents)}</span>
+              <span className="block text-xs text-slate-600">{formatRateChange(changeCents, "trip")}</span>
+            </dd>
           </div>
         ))}
       </dl>
