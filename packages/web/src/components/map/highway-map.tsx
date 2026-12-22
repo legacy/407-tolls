@@ -7,6 +7,7 @@ import type { Interchange } from "@407-tolls/core";
 import { PolylineSpatialIndex } from "@407-tolls/core";
 import { gantries, highwayGeometry } from "@/data/map";
 import { zoneColors, FREE_DOT_COLOR } from "@/lib/design/tokens";
+import { trackRouteCamera } from "./route-camera";
 
 function getZoneColor(zone: number): string {
   return zoneColors[zone as keyof typeof zoneColors]?.dot ?? "#94a3b8";
@@ -363,8 +364,8 @@ export function HighwayMap({
         src.setData({ type: "FeatureCollection", features });
       };
 
-      // Draws the blue route line and A/B markers on the map.
-      // Called by useEffect whenever selectedRoute changes.
+      const focusRoute = trackRouteCamera(map);
+
       updateRouteRef.current = (route) => {
         const routeSource = map.getSource("selected-route") as maplibregl.GeoJSONSource;
         const markerSource = map.getSource("route-markers") as maplibregl.GeoJSONSource;
@@ -373,6 +374,7 @@ export function HighwayMap({
         if (!route) {
           routeSource.setData({ type: "FeatureCollection", features: [] });
           markerSource.setData({ type: "FeatureCollection", features: [] });
+          focusRoute(null);
           return;
         }
 
@@ -395,13 +397,13 @@ export function HighwayMap({
         const segment = highwayGeometry.slice(startIdx, endIdx + 1);
 
         // Draw the blue route line along the highway
-        if (segment.length >= 2) {
-          routeSource.setData({
+        routeSource.setData(segment.length >= 2
+          ? {
             type: "Feature",
             geometry: { type: "LineString", coordinates: segment },
             properties: {},
-          });
-        }
+          }
+          : { type: "FeatureCollection", features: [] });
 
         // Place A and B markers at entry and exit
         markerSource.setData({
@@ -412,15 +414,9 @@ export function HighwayMap({
           ],
         });
 
-        // Zoom the map to fit the route with padding
-        const lngs = segment.map((p) => p[0]);
-        const lats = segment.map((p) => p[1]);
-        if (lngs.length > 0) {
-          map.fitBounds(
-            [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-            { padding: 80, duration: 800 },
-          );
-        }
+        const bounds = new maplibregl.LngLatBounds().extend(entryCoord).extend(exitCoord);
+        for (const coordinate of segment) bounds.extend(coordinate);
+        focusRoute(bounds);
       };
     }
 
@@ -458,9 +454,13 @@ export function HighwayMap({
     };
   }, [interchanges, onReady, onUnavailable, spatialIndex]);
 
+  const selectedEntryId = selectedRoute?.entryId;
+  const selectedExitId = selectedRoute?.exitId;
   useEffect(() => {
-    if (mapReady) updateRouteRef.current?.(selectedRoute);
-  }, [selectedRoute, mapReady]);
+    if (!mapReady) return;
+    const route = selectedEntryId && selectedExitId ? { entryId: selectedEntryId, exitId: selectedExitId } : null;
+    updateRouteRef.current?.(route);
+  }, [selectedEntryId, selectedExitId, mapReady]);
 
   useEffect(() => {
     if (mapReady) updateHighlightRef.current?.(entryId, exitId);

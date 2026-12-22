@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { calculateQuote } from "@/lib/calculator/calculate-quote";
+import { resolveInterchangeRoute } from "@/lib/load-toll-points";
 import { useQuoteDraft } from "@/lib/quote-draft/use-quote-draft";
 import type { QuoteDraft } from "@/lib/quote-draft/draft";
 import type {
@@ -37,7 +38,10 @@ export function ClientApp({
     () => restored ? calculateQuote(draft, rateYear, interchanges, upcomingRateChange) : null,
     [draft, restored, rateYear, interchanges, upcomingRateChange],
   );
-  const selectedRoute = quote?.kind === "trip" || quote?.kind === "commute" ? quote.selection : null;
+  const selectedRoute = useMemo(
+    () => restored && entryId && exitId && resolveInterchangeRoute(entryId, exitId).ok ? { entryId, exitId } : null,
+    [restored, entryId, exitId],
+  );
   const routeError = quote?.kind === "invalid" ? quote.message : undefined;
 
   const handleInterchangeClick = useCallback(
