@@ -24,7 +24,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const routeParam = (await params).route;
   const query = await searchParams;
   const trip = buildTripInput(routeParam, query);
-  if (!trip || !trip.ok) return { title: "Trip estimate unavailable" };
+  if (!trip || !trip.ok) {
+    return { title: "Trip estimate unavailable", robots: { index: false, follow: true } };
+  }
 
   const result = calculateToll({
     ...trip.route,
@@ -43,6 +45,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   return {
     title,
     description,
+    alternates: { canonical: `/trip/${routeParam}` },
     openGraph: {
       title,
       description,

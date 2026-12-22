@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { interchanges } from "@/data";
 import { buildSlugRoute } from "@/lib/slugs";
 import { BASE_URL } from "@/lib/constants";
+import { resolveInterchangeRoute } from "@/lib/load-toll-points";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [
@@ -10,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   for (const entry of interchanges) {
     for (const exit of interchanges) {
-      if (entry.id === exit.id) continue;
+      if (!resolveInterchangeRoute(entry.id, exit.id).ok) continue;
       const slug = buildSlugRoute(entry.id, exit.id);
 
       entries.push({

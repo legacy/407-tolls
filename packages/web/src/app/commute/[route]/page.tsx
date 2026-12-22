@@ -26,7 +26,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const { route } = await params;
   const query = await searchParams;
   const resolved = buildCommuteInput(route, query);
-  if (!resolved || !resolved.ok) return { title: "Commute estimate unavailable" };
+  if (!resolved || !resolved.ok) {
+    return { title: "Commute estimate unavailable", robots: { index: false, follow: true } };
+  }
 
   const estimate = computeCommuteEstimate(resolved.commuteInput, resolved.rateYear);
   const vehicleClass = getVehicleClass({ id: resolved.route.vehicleClassId, rateYear: resolved.rateYear });
@@ -44,6 +46,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   return {
     title,
     description,
+    alternates: { canonical: `/commute/${route}` },
     openGraph: {
       title,
       description,
