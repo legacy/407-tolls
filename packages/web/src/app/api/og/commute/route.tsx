@@ -5,7 +5,8 @@ import { ImageResponse } from "next/og";
 import { computeCommuteEstimate } from "@407-tolls/core";
 import { buildCommuteInput } from "@/lib/build-commute-input";
 import { formatDollars, formatCommuteDays, formatTimeSlot } from "@/lib/format";
-import { OG_SIZE, OG_MAX_NAME_LENGTH, loadFonts, OgDefault, OgCard, OgBadge, truncate } from "@/lib/og";
+import { OG_SIZE, OG_MAX_NAME_LENGTH, OgDefault, OgCard, OgBadge, truncate } from "@/lib/og";
+import { loadOgFonts } from "@/lib/og-fonts";
 
 export const runtime = "nodejs";
 
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
   const returnTime = resolved.commuteInput.tripType === "round_trip"
     ? formatTimeSlot(resolved.commuteInput.returnTimeSlot.slot)
     : null;
-  const fonts = await loadFonts();
+  const fonts = await loadOgFonts();
 
   return new ImageResponse(
     <OgCard

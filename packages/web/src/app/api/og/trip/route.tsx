@@ -5,7 +5,8 @@ import { ImageResponse } from "next/og";
 import { calculateToll, getVehicleClass } from "@407-tolls/core";
 import { buildTripInput } from "@/lib/build-trip-input";
 import { formatDollars, formatTimeSlot } from "@/lib/format";
-import { OG_SIZE, OG_MAX_NAME_LENGTH, loadFonts, OgDefault, OgCard, OgBadge, truncate } from "@/lib/og";
+import { OG_SIZE, OG_MAX_NAME_LENGTH, OgDefault, OgCard, OgBadge, truncate } from "@/lib/og";
+import { loadOgFonts } from "@/lib/og-fonts";
 
 export const runtime = "nodejs";
 
@@ -31,7 +32,7 @@ export async function GET(req: Request) {
   const vehicleClass = getVehicleClass({ id: trip.route.vehicleClassId, rateYear: trip.rateYear });
   const totalKm = result.perZone.reduce((sum, z) => sum + z.distanceKm, 0);
   const zoneCount = result.perZone.length;
-  const fonts = await loadFonts();
+  const fonts = await loadOgFonts();
 
   const price = formatDollars(result.totalCents);
 

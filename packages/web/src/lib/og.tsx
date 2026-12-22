@@ -2,30 +2,10 @@ import type { RateYear } from "@407-tolls/core";
 import type { ReactElement } from "react";
 import { ImageResponse } from "next/og";
 import type { Query } from "@/lib/types";
+import { loadOgFonts } from "./og-fonts";
 
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 export const OG_MAX_NAME_LENGTH = 22;
-
-const INTER_BOLD_URL =
-  "https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZhrib2Bg-4.ttf";
-const INTER_SEMIBOLD_URL =
-  "https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZhrib2Bg-4.ttf";
-
-let fontCache: { bold: ArrayBuffer; semibold: ArrayBuffer } | null = null;
-
-export async function loadFonts() {
-  if (!fontCache) {
-    const [bold, semibold] = await Promise.all([
-      fetch(INTER_BOLD_URL).then((res) => res.arrayBuffer()),
-      fetch(INTER_SEMIBOLD_URL).then((res) => res.arrayBuffer()),
-    ]);
-    fontCache = { bold, semibold };
-  }
-  return [
-    { name: "Inter", data: fontCache.bold, weight: 700 as const, style: "normal" as const },
-    { name: "Inter", data: fontCache.semibold, weight: 600 as const, style: "normal" as const },
-  ];
-}
 
 function buildOgImageUrl(
   endpoint: "trip" | "commute",
@@ -48,7 +28,8 @@ export function buildCommuteOgImageUrl(route: string, query: Query, rateYear: Ra
   return buildOgImageUrl("commute", route, query, rateYear);
 }
 
-export function OgDefault(headers?: HeadersInit) {
+export async function OgDefault(headers?: HeadersInit) {
+  const fonts = await loadOgFonts();
   return new ImageResponse(
     <OgCard
       label="Toll Calculator"
@@ -75,7 +56,7 @@ export function OgDefault(headers?: HeadersInit) {
       pills={[]}
       ctaText="Try it free →"
     />,
-    { ...OG_SIZE, headers },
+    { ...OG_SIZE, fonts, headers },
   );
 }
 
