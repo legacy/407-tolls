@@ -14,8 +14,10 @@ export function readDraftFromHistory(state: unknown, url: string): QuoteDraft | 
 }
 
 export function saveDraftToHistory(draft: QuoteDraft, url: string) {
+  const saved = quoteDraftSchema.safeParse(draft);
+  if (!saved.success) return;
   try {
-    window.history.replaceState({ ...window.history.state, [DRAFT_KEY]: { url, draft } }, "");
+    window.history.replaceState({ ...window.history.state, [DRAFT_KEY]: { url, draft: saved.data } }, "");
   } catch {
     // Editing remains available if the browser refuses a history write.
   }

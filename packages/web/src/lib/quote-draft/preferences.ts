@@ -33,10 +33,11 @@ export function readQuotePreferences(): QuotePreferences {
 
 export function saveQuotePreferences(changes: Partial<QuotePreferences>) {
   for (const field of preferenceFields) {
-    const value = changes[field];
-    if (value === undefined) continue;
+    if (changes[field] === undefined) continue;
+    const value = quotePreferencesSchema.shape[field].safeParse(changes[field]);
+    if (!value.success) continue;
     try {
-      window.localStorage.setItem(storageKeys[field], JSON.stringify(value));
+      window.localStorage.setItem(storageKeys[field], JSON.stringify(value.data));
     } catch {
       // Editing the quote remains available when preference storage is blocked.
     }

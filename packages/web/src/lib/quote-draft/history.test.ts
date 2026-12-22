@@ -37,3 +37,17 @@ it("clears an unavailable time from a saved draft under another rate year", () =
 
   expect(withAvailableTimeSlots(draft, 2026)).toEqual({ ...draft, goWeekdaySlot: "" });
 });
+
+it("rejects an unknown ramp when saving or restoring a history entry", () => {
+  const url = "/?entry=bogus&exit=33";
+  const draft = createQuoteDraft(url.slice(2), 2026, defaultQuotePreferences);
+  const history = {
+    state: { "407QuoteDraft": { url, draft } },
+    replaceState: vi.fn(),
+  };
+  vi.stubGlobal("window", { history });
+
+  expect(readDraftFromHistory(history.state, url)).toBeUndefined();
+  saveDraftToHistory(draft, url);
+  expect(history.replaceState).not.toHaveBeenCalled();
+});

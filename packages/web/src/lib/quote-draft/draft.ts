@@ -11,11 +11,15 @@ import {
 } from "@407-tolls/core";
 import { getSavedCommuteSelection } from "../build-commute-input";
 import { getSavedTripSelection } from "../build-trip-input";
+import { getInterchangeById } from "../load-toll-points";
 import { getSavedQuoteOptions, searchParamsToQuery } from "../quote-input";
 
+// A cleared selection is a valid part of an unfinished quote.
+const interchangeSelection = z.string().refine(id => id === "" || getInterchangeById(id) !== undefined);
+
 export const quotePreferencesSchema = z.object({
-  entryId: z.string(),
-  exitId: z.string(),
+  entryId: interchangeSelection,
+  exitId: interchangeSelection,
   vehicleClassId: VehicleClassIdSchema,
   vehicleTransponder: z.boolean(),
   motorcycleAccount: z.boolean(),
@@ -43,13 +47,12 @@ export type QuoteDraft = z.infer<typeof quoteDraftSchema>;
 
 export function getLinkedPreferences(search: string): Partial<QuotePreferences> {
   const params = new URLSearchParams(search);
-  const { vehicleClassId, hasTransponder } = getSavedQuoteOptions(searchParamsToQuery(params));
-  const entryId = params.get("entry");
-  const exitId = params.get("exit");
+  const query = searchParamsToQuery(params);
+  const { vehicleClassId, hasTransponder } = getSavedQuoteOptions(query);
 
   return {
-    ...(entryId !== null && { entryId }),
-    ...(exitId !== null && { exitId }),
+    ...(query.entry !== undefined && { entryId: typeof query.entry === "string" ? query.entry : "" }),
+    ...(query.exit !== undefined && { exitId: typeof query.exit === "string" ? query.exit : "" }),
     ...(vehicleClassId !== undefined && { vehicleClassId }),
     ...(hasTransponder !== undefined && vehicleClassId !== "motorcycle" && { vehicleTransponder: hasTransponder }),
     ...(hasTransponder !== undefined && vehicleClassId === "motorcycle" && params.get("mode") === "commute" &&

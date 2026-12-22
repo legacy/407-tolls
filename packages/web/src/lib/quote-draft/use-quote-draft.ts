@@ -20,7 +20,10 @@ export function useQuoteDraft(search: string, rateYear: RateYear) {
         : createQuoteDraft(search, rateYear, readQuotePreferences());
       current.current = next;
       setDraft(next);
-      if (!saved) saveQuotePreferences(getLinkedPreferences(search));
+      if (!saved) {
+        const { entryId, exitId, ...options } = getLinkedPreferences(search);
+        saveQuotePreferences({ ...options, ...(entryId && { entryId }), ...(exitId && { exitId }) });
+      }
     }
 
     restore();
