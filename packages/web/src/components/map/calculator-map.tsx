@@ -57,7 +57,7 @@ export class CalculatorMap extends Component<CalculatorMapProps> {
     if (this.state.unavailable) {
       return (
         <Card className="px-4 py-3 text-sm text-slate-700">
-          <p role="status">Map unavailable. Choose your entry and exit below.</p>
+          <p role="status">Map unavailable. Choose your entry and exit in the calculator.</p>
         </Card>
       );
     }

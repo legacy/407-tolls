@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { calculateQuote } from "@/lib/calculator/calculate-quote";
 import { resolveInterchangeRoute } from "@/lib/load-toll-points";
@@ -19,6 +19,11 @@ import { CommuteBreakdown } from "./results/commute-breakdown";
 import { NearbyComparisonView } from "./results/nearby-comparison";
 import { Card } from "./ui/card";
 
+function focusSection(section: HTMLElement | null) {
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView();
+}
+
 export function ClientApp({
   showMap,
   interchanges,
@@ -34,6 +39,8 @@ export function ClientApp({
   const { draft, restored, updateDraft } = useQuoteDraft(searchParams.toString(), rateYear);
   const { entryId, exitId, mode } = draft;
   const [activeField, setActiveField] = useState<"entry" | "exit">("entry");
+  const formRegion = useRef<HTMLElement>(null);
+  const mapRegion = useRef<HTMLElement>(null);
   const quote = useMemo(
     () => restored ? calculateQuote(draft, rateYear, interchanges, upcomingRateChange) : null,
     [draft, restored, rateYear, interchanges, upcomingRateChange],
@@ -77,20 +84,9 @@ export function ClientApp({
   }
 
   return (
-    <div className="space-y-6">
-      {showMap && (
-        <CalculatorMap
-          calculatorReady={restored}
-          interchanges={interchanges}
-          selectedRoute={selectedRoute}
-          onInterchangeClick={handleInterchangeClick}
-          entryId={entryId}
-          exitId={exitId}
-        />
-      )}
-
+    <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-2">
+        <section ref={formRegion} aria-label="Toll calculator" tabIndex={-1} className="scroll-mt-4 lg:col-span-2">
           <RouteForm
             interchanges={interchanges}
             draft={draft}
@@ -99,12 +95,13 @@ export function ClientApp({
             onExitChange={(id) => { updateDraft({ exitId: id }); setActiveField("entry"); }}
             onSwap={() => { updateDraft({ entryId: exitId, exitId: entryId }); setActiveField("entry"); }}
             onModeChange={handleModeChange}
+            onChooseOnMap={showMap ? () => focusSection(mapRegion.current) : undefined}
             rateYear={rateYear}
             routeError={routeError}
             rampIssue={rampIssue}
             calculationError={quote?.kind === "error" ? quote.message : undefined}
           />
-        </div>
+        </section>
         <div className="lg:col-span-3 space-y-6">
           {quote?.kind === "trip" ? (
             <>
@@ -173,6 +170,29 @@ export function ClientApp({
           )}
         </div>
       </div>
+
+      {showMap && (
+        <section ref={mapRegion} aria-label="Route map" tabIndex={-1} className="scroll-mt-4 lg:order-first">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 lg:hidden">
+            <h2 className="text-sm font-semibold text-slate-900">Route map</h2>
+            <button
+              type="button"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded text-sm font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              onClick={() => focusSection(formRegion.current)}
+            >
+              Back to calculator
+            </button>
+          </div>
+          <CalculatorMap
+            calculatorReady={restored}
+            interchanges={interchanges}
+            selectedRoute={selectedRoute}
+            onInterchangeClick={handleInterchangeClick}
+            entryId={entryId}
+            exitId={exitId}
+          />
+        </section>
+      )}
     </div>
   );
 }

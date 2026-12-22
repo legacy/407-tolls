@@ -37,6 +37,7 @@ interface RouteFormProps {
   onEntryChange: (id: string) => void;
   onExitChange: (id: string) => void;
   onModeChange: (mode: QuoteDraft["mode"]) => void;
+  onChooseOnMap?: () => void;
   rateYear: RateYear;
   routeError?: string;
   rampIssue?: RampIssue;
@@ -51,6 +52,7 @@ export function RouteForm({
   onEntryChange,
   onExitChange,
   onModeChange,
+  onChooseOnMap,
   rateYear,
   routeError,
   rampIssue,
@@ -151,39 +153,54 @@ export function RouteForm({
             )}
           </div>
 
-          <VehicleClassSelector value={vehicleClassId} onChange={(vehicleClassId) => onDraftChange({ vehicleClassId })} />
-
-          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-            {rampFields.map(({ field, label, value, onChange }) => {
-              const invalid = rampIssue?.field === field;
-              return (
-                <div key={field} className="relative px-3 pb-2 pt-3 last:pb-3 last:pt-2">
-                  <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
-                  <SearchableSelect
-                    options={interchangeOptions}
-                    value={value}
-                    onChange={onChange}
-                    placeholder="Search interchanges..."
-                    label={label}
-                    error={invalid ? `No ${rampIssue.direction} ${field === "entry" ? "entrance" : "exit"}.` : undefined}
-                    suggestedId={invalid ? replacement?.id : undefined}
-                    renderOption={renderInterchangeOption}
-                  />
-                  {field === "entry" && (
-                    <button
-                      type="button"
-                      onClick={onSwap}
-                      aria-label="Swap entry and exit"
-                      className="absolute right-3 top-full z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm transition-all duration-150 hover:border-slate-300 hover:shadow-md active:scale-90"
-                    >
-                      <svg aria-hidden="true" className="size-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                      </svg>
-                    </button>
-                  )}
+          <div className={`grid ${onChooseOnMap ? "gap-1 lg:gap-5" : "gap-5"}`}>
+            <VehicleClassSelector value={vehicleClassId} onChange={(vehicleClassId) => onDraftChange({ vehicleClassId })} />
+            <div role="group" aria-label="Route">
+              {onChooseOnMap && (
+                <div className="flex flex-wrap items-center justify-between gap-x-3 px-1 lg:hidden">
+                  <span className="text-sm font-semibold text-slate-900" aria-hidden="true">Route</span>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 cursor-pointer items-center rounded text-sm font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    onClick={onChooseOnMap}
+                  >
+                    Choose on map
+                  </button>
                 </div>
-              );
-            })}
+              )}
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                {rampFields.map(({ field, label, value, onChange }) => {
+                  const invalid = rampIssue?.field === field;
+                  return (
+                    <div key={field} className="relative px-3 pb-2 pt-3 last:pb-3 last:pt-2">
+                      <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
+                      <SearchableSelect
+                        options={interchangeOptions}
+                        value={value}
+                        onChange={onChange}
+                        placeholder="Search interchanges..."
+                        label={label}
+                        error={invalid ? `No ${rampIssue.direction} ${field === "entry" ? "entrance" : "exit"}.` : undefined}
+                        suggestedId={invalid ? replacement?.id : undefined}
+                        renderOption={renderInterchangeOption}
+                      />
+                      {field === "entry" && (
+                        <button
+                          type="button"
+                          onClick={onSwap}
+                          aria-label="Swap entry and exit"
+                          className="absolute right-3 top-full z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm transition-all duration-150 hover:border-slate-300 hover:shadow-md active:scale-90"
+                        >
+                          <svg aria-hidden="true" className="size-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {mode === "single" ? (

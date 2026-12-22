@@ -22,7 +22,7 @@ export function MapPlaceholder({ loading }: { loading: boolean }) {
             <span>Loading map…</span>
           </div>
         )}
-        {message === "delayed" && <p className="mt-1">You can still get a toll estimate below.</p>}
+        {message === "delayed" && <p className="mt-1">You can still get a toll estimate in the calculator.</p>}
       </div>
     </div>
   );
