@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { computeCommuteEstimate, computeNearbyComparison, getVehicleClass } from "@407-tolls/core";
+import {
+  computeCommuteEstimate, computeCommuteRateComparison, computeNearbyComparison, getRateYear, getVehicleClass,
+} from "@407-tolls/core";
+import { getVisibleRateChange } from "@/lib/upcoming-rate-change";
+import { buildQuoteRecoveryUrl } from "@/lib/params";
 import type { CommuteInput } from "@407-tolls/core";
 import { interchanges } from "@/data";
 import type { Query } from "@/lib/types";
-import { resolveSlugRoute } from "@/lib/slugs";
-import { getString } from "@/lib/params";
 import { buildCommuteInput } from "@/lib/build-commute-input";
 import { formatDollars, formatCommuteDays } from "@/lib/format";
 import { buildCommuteOgImageUrl, OG_SIZE } from "@/lib/og";
+import { QuoteInputError } from "@/components/results/quote-input-error";
 import { CommutePageClient } from "./commute-page-client";
 
 // Next.js statically analyzes this value, so it must be a literal.
@@ -19,27 +22,16 @@ interface PageProps {
   searchParams: Promise<Query>;
 }
 
-function resolveCommute(route: string, query: Query) {
-  const parsed = resolveSlugRoute(decodeURIComponent(route));
-  if (!parsed) return null;
-
-  const transponder = getString(query, "transponder", "true") !== "false";
-  const resolved = buildCommuteInput(query, transponder, parsed.entryId, parsed.exitId);
-  if (!resolved) return null;
-
-  return { ...resolved, parsed, transponder };
-}
-
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { route } = await params;
   const query = await searchParams;
-  const resolved = resolveCommute(route, query);
-  if (!resolved) return { title: "Commute not found" };
+  const resolved = buildCommuteInput(route, query);
+  if (!resolved || !resolved.ok) return { title: "Commute estimate unavailable" };
 
-  const estimate = computeCommuteEstimate(resolved.commuteInput);
-  const vehicleClass = getVehicleClass({ id: resolved.commuteInput.route.vehicleClassId });
+  const estimate = computeCommuteEstimate(resolved.commuteInput, resolved.rateYear);
+  const vehicleClass = getVehicleClass({ id: resolved.route.vehicleClassId, rateYear: resolved.rateYear });
 
-  const dayLabels = formatCommuteDays(resolved.days);
+  const dayLabels = formatCommuteDays(resolved.schedule.commuteDays);
   const title = `${resolved.entry.name} to ${resolved.exit.name} commute (${vehicleClass.name}): ${formatDollars(
     estimate.perMonthCents,
   )}/mo`;
@@ -47,7 +39,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     estimate.perMonthCents,
   )}/month for ${resolved.entry.name} to ${resolved.exit.name}. ${vehicleClass.name}, ${dayLabels}.`;
 
-  const ogImageUrl = buildCommuteOgImageUrl(route, query);
+  const ogImageUrl = buildCommuteOgImageUrl(route, query, resolved.rateYear);
 
   return {
     title,
@@ -63,10 +55,18 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 }
 
 export default async function CommutePage({ params, searchParams }: PageProps) {
-  const { route } = await params;
-  const query = await searchParams;
-  const resolved = resolveCommute(route, query);
+  const [{ route }, query] = await Promise.all([params, searchParams]);
+  const now = Date.now();
+  const resolved = buildCommuteInput(route, query, getRateYear(now));
   if (!resolved) notFound();
+  if (!resolved.ok) {
+    return (
+      <QuoteInputError
+        message={resolved.error}
+        href={buildQuoteRecoveryUrl(resolved.entryId, resolved.exitId, "commute", query)}
+      />
+    );
+  }
 
   const base = resolved.commuteInput;
   const inputWith: CommuteInput = {
@@ -78,10 +78,9 @@ export default async function CommutePage({ params, searchParams }: PageProps) {
     route: { ...base.route, hasTransponder: false },
   };
 
-  const estimate = computeCommuteEstimate(inputWith);
-  const estimateWithout = computeCommuteEstimate(inputWithout);
-
-  const { route: _route, ...schedule } = inputWith;
+  const estimate = computeCommuteEstimate(inputWith, resolved.rateYear);
+  const estimateWithout = computeCommuteEstimate(inputWithout, resolved.rateYear);
+  const upcoming = getVisibleRateChange(now);
 
   const nearby = computeNearbyComparison({
     entryInterchange: resolved.entry,
@@ -89,7 +88,7 @@ export default async function CommutePage({ params, searchParams }: PageProps) {
     interchanges,
     route: inputWith.route,
     estimate,
-    schedule,
+    schedule: resolved.schedule,
   });
 
   const shareParams =
@@ -110,15 +109,17 @@ export default async function CommutePage({ params, searchParams }: PageProps) {
       <CommutePageClient
         estimate={estimate}
         estimateWithout={estimateWithout}
+        rateComparison={computeCommuteRateComparison(inputWith, estimate, upcoming)}
+        rateComparisonWithout={computeCommuteRateComparison(inputWithout, estimateWithout, upcoming)}
         entryName={resolved.entry.name}
         exitName={resolved.exit.name}
         vehicleClassId={inputWith.route.vehicleClassId}
-        tripType={resolved.tripType}
-        commuteDays={resolved.days}
-        hasTransponder={resolved.transponder}
+        tripType={resolved.schedule.tripType}
+        commuteDays={resolved.schedule.commuteDays}
+        hasTransponder={resolved.route.hasTransponder}
         shareParams={shareParams}
-        entryId={resolved.parsed.entryId}
-        exitId={resolved.parsed.exitId}
+        entryId={resolved.entryId}
+        exitId={resolved.exitId}
         nearby={nearby}
       />
     </main>

@@ -1,3 +1,4 @@
+import type { RateYear } from "@407-tolls/core";
 import type { ReactElement } from "react";
 import { ImageResponse } from "next/og";
 import type { Query } from "@/lib/types";
@@ -30,20 +31,21 @@ function buildOgImageUrl(
   endpoint: "trip" | "commute",
   route: string,
   query: Query,
+  rateYear: RateYear,
 ): string {
-  const params = new URLSearchParams({ route });
+  const params = new URLSearchParams({ route, v: String(rateYear) });
   for (const [key, value] of Object.entries(query)) {
-    if (typeof value === "string") params.set(key, value);
+    if (key !== "route" && key !== "v" && typeof value === "string") params.set(key, value);
   }
   return `/api/og/${endpoint}?${params}`;
 }
 
-export function buildTripOgImageUrl(route: string, query: Query): string {
-  return buildOgImageUrl("trip", route, query);
+export function buildTripOgImageUrl(route: string, query: Query, rateYear: RateYear): string {
+  return buildOgImageUrl("trip", route, query, rateYear);
 }
 
-export function buildCommuteOgImageUrl(route: string, query: Query): string {
-  return buildOgImageUrl("commute", route, query);
+export function buildCommuteOgImageUrl(route: string, query: Query, rateYear: RateYear): string {
+  return buildOgImageUrl("commute", route, query, rateYear);
 }
 
 export function OgDefault() {
@@ -79,10 +81,6 @@ export function OgDefault() {
 
 export function truncate(text: string, maxLength: number): string {
   return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
-}
-
-export function searchParamsToQuery(searchParams: URLSearchParams): Record<string, string> {
-  return Object.fromEntries(searchParams);
 }
 
 export interface OgBadgeProps {

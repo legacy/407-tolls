@@ -1,10 +1,10 @@
+import { searchParamsToQuery } from "@/lib/quote-input";
 import { getRateCacheHeaders } from "@/lib/cache";
 import { ImageResponse } from "next/og";
 import { computeCommuteEstimate } from "@407-tolls/core";
-import { resolveSlugRoute } from "@/lib/slugs";
 import { buildCommuteInput } from "@/lib/build-commute-input";
 import { formatDollars, formatCommuteDays, formatTimeSlot } from "@/lib/format";
-import { OG_SIZE, OG_MAX_NAME_LENGTH, loadFonts, OgDefault, OgCard, OgBadge, truncate, searchParamsToQuery } from "@/lib/og";
+import { OG_SIZE, OG_MAX_NAME_LENGTH, loadFonts, OgDefault, OgCard, OgBadge, truncate } from "@/lib/og";
 
 export const runtime = "nodejs";
 
@@ -13,37 +13,22 @@ export async function GET(req: Request) {
   const routeParam = searchParams.get("route");
   if (!routeParam) return OgDefault();
 
-  const parsed = resolveSlugRoute(decodeURIComponent(routeParam));
-  if (!parsed) return OgDefault();
+  const resolved = buildCommuteInput(routeParam, searchParamsToQuery(searchParams));
+  if (!resolved || !resolved.ok) return OgDefault();
 
-  const query = searchParamsToQuery(searchParams);
-  const transponder = searchParams.get("transponder") !== "false";
-  const resolved = buildCommuteInput(query, transponder, parsed.entryId, parsed.exitId);
-  if (!resolved) return OgDefault();
+  const estimate = computeCommuteEstimate(resolved.commuteInput, resolved.rateYear);
 
-  const estimate = computeCommuteEstimate(resolved.commuteInput);
-
-  const withInput = {
-    ...resolved.commuteInput,
-    route: { ...resolved.commuteInput.route, hasTransponder: true },
-  };
-  const withoutInput = {
-    ...resolved.commuteInput,
-    route: { ...resolved.commuteInput.route, hasTransponder: false },
-  };
-  const diffCents =
-    computeCommuteEstimate(withoutInput).perMonthCents -
-    computeCommuteEstimate(withInput).perMonthCents;
+  const diffCents = estimate.transponderSavingsMonthCents;
   const savings = diffCents > 0
-    ? transponder
-      ? { variant: "positive" as const, text: `Saving ${formatDollars(diffCents)}/mo with transponder` }
-      : { variant: "negative" as const, text: `Paying ${formatDollars(diffCents)}/mo extra without transponder` }
+    ? resolved.route.hasTransponder
+      ? { variant: "positive" as const, text: `${formatDollars(diffCents)}/mo in fees avoided` }
+      : { variant: "negative" as const, text: `Includes ${formatDollars(diffCents)}/mo in fees` }
     : null;
 
   const monthly = formatDollars(estimate.perMonthCents);
   const yearly = formatDollars(estimate.perYearCents);
-  const dayLabel = formatCommuteDays(resolved.days);
-  const tripLabel = resolved.tripType === "round_trip" ? "Round trip" : "One way";
+  const dayLabel = formatCommuteDays(resolved.schedule.commuteDays);
+  const tripLabel = resolved.schedule.tripType === "round_trip" ? "Round trip" : "One way";
   const departTime = formatTimeSlot(resolved.commuteInput.goTimeSlot.slot);
   const returnTime = resolved.commuteInput.tripType === "round_trip"
     ? formatTimeSlot(resolved.commuteInput.returnTimeSlot.slot)
@@ -55,7 +40,7 @@ export async function GET(req: Request) {
       label="Commute Cost"
       entryName={truncate(resolved.entry.name, OG_MAX_NAME_LENGTH)}
       exitName={truncate(resolved.exit.name, OG_MAX_NAME_LENGTH)}
-      roundTrip={resolved.tripType === "round_trip"}
+      roundTrip={resolved.schedule.tripType === "round_trip"}
       priceContent={
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 20 }}>
@@ -104,6 +89,6 @@ export async function GET(req: Request) {
       ]}
       ctaText="Calculate your commute →"
     />,
-    { ...OG_SIZE, fonts, headers: getRateCacheHeaders() },
+    { ...OG_SIZE, fonts, headers: getRateCacheHeaders(resolved.rateYear) },
   );
 }

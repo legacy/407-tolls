@@ -1,21 +1,29 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect } from "react";
 import type {
   TollResponse,
   CommuteEstimate,
   NearbyComparison,
   DayOfWeek,
   Interchange,
-  ResolvedTimeSlot,
   DayType,
+  TripRateComparison,
+  CommuteRateComparison,
+  RateYear,
   TripType,
+  UpcomingRateChange,
   VehicleClassId,
   WeekdaySlot,
   WeekendSlot,
 } from "@407-tolls/core";
 import {
-  getRateYear,
+  calculateToll,
+  computeAllTimeSlotCosts,
+  computeCommuteEstimate,
+  computeCommuteRateComparison,
+  computeNearbyComparison,
+  computeTripRateComparison,
   getVehicleClass,
   getWeekdaySlotLabel,
   getWeekdaySlots,
@@ -25,77 +33,66 @@ import {
 } from "@407-tolls/core";
 import { Card, CardBody } from "../ui/card";
 import { SearchableSelect } from "../ui/searchable-select";
-import { StyledSelect } from "../ui/styled-select";
-import { Toggle } from "../ui/toggle";
 import { RadioGroup } from "../ui/radio-group";
 import { VehicleClassSelector } from "./vehicle-class-selector";
-import {
-  calculateToll,
-  computeAllTimeSlotCosts,
-  computeCommuteEstimate,
-  computeNearbyComparison,
-} from "@407-tolls/core";
+import { TripFields } from "./trip-fields";
+import { CommuteFields } from "./commute-fields";
+import { TransponderField } from "./transponder-field";
 import { useLocalStorage } from "@/lib/use-local-storage";
-import { buildRouteInput } from "@/lib/load-toll-points";
+import { getSavedTripSelection, resolveTripInput } from "@/lib/build-trip-input";
+import { getSavedCommuteSelection, resolveCommuteInput } from "@/lib/build-commute-input";
+import { getSavedQuoteOptions } from "@/lib/quote-input";
+import type { Query } from "@/lib/types";
 
 const WEEKEND_TIME_OPTIONS = WEEKEND_SLOTS.map((slot) => ({
   value: slot,
   label: WEEKEND_SLOT_LABELS[slot],
 }));
 
-const ALL_DAYS: { value: DayOfWeek; label: string }[] = [
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
-  { value: 0, label: "Sun" },
-];
-
 export type FormMode = "single" | "commute";
 
-function DayPicker({
-  selected,
-  onChange,
-}: {
-  selected: DayOfWeek[];
-  onChange: (days: DayOfWeek[]) => void;
-}) {
-  function toggle(day: DayOfWeek) {
-    if (selected.includes(day)) {
-      if (selected.length === 1) return; // must have at least 1
-      onChange(selected.filter((d) => d !== day));
-    } else {
-      onChange([...selected, day]);
-    }
-  }
+export interface TripFormResult {
+  result: TollResponse;
+  rateComparison?: TripRateComparison;
+  entryId: string;
+  exitId: string;
+  vehicleClassId: VehicleClassId;
+  hasTransponder: boolean;
+}
 
-  return (
-    <div className="grid grid-cols-7 gap-1.5">
-      {ALL_DAYS.map((d, i) => {
-        const active = selected.includes(d.value);
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={() => toggle(d.value)}
-            className={`
-              flex h-9 items-center justify-center rounded-lg text-xs font-medium
-              transition-colors duration-150
-              ${
-                active
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "border border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-slate-50"
-              }
-            `}
-          >
-            {d.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+export interface CommuteFormResult {
+  estimate: CommuteEstimate;
+  rateComparison?: CommuteRateComparison;
+  nearby: NearbyComparison;
+  entryId: string;
+  exitId: string;
+  entryName: string;
+  exitName: string;
+  vehicleClassId: VehicleClassId;
+  tripType: TripType;
+  commuteDays: DayOfWeek[];
+  hasTransponder: boolean;
+  shareParams: {
+    goSlot: string;
+    returnSlot?: string;
+    weekendGoSlot: string;
+    weekendReturnSlot?: string;
+  };
+}
+
+interface RouteFormProps {
+  interchanges: Interchange[];
+  entryId: string;
+  exitId: string;
+  onEntryChange: (id: string) => void;
+  onExitChange: (id: string) => void;
+  onTollResult: (args: TripFormResult | null, error?: string) => void;
+  onCommuteResult: (args: CommuteFormResult | null, error?: string) => void;
+  mode: FormMode;
+  onModeChange: (mode: FormMode) => void;
+  rateYear: RateYear;
+  upcomingRateChange?: UpcomingRateChange;
+  initialQuery: Query;
 }
 
 export function RouteForm({
@@ -108,40 +105,10 @@ export function RouteForm({
   onCommuteResult,
   mode,
   onModeChange,
-}: {
-  interchanges: Interchange[];
-  entryId: string;
-  exitId: string;
-  onEntryChange: (id: string) => void;
-  onExitChange: (id: string) => void;
-  onTollResult: (args: {
-    result: TollResponse;
-    entryId: string;
-    exitId: string;
-    vehicleClassId: VehicleClassId;
-    hasTransponder: boolean;
-  } | null, error?: string) => void;
-  onCommuteResult: (args: {
-    estimate: CommuteEstimate;
-    nearby: NearbyComparison;
-    entryId: string;
-    exitId: string;
-    entryName: string;
-    exitName: string;
-    vehicleClassId: VehicleClassId;
-    tripType: TripType;
-    commuteDays: DayOfWeek[];
-    hasTransponder: boolean;
-    shareParams: {
-      goSlot: string;
-      returnSlot?: string;
-      weekendGoSlot: string;
-      weekendReturnSlot?: string;
-    };
-  } | null, error?: string) => void;
-  mode: FormMode;
-  onModeChange: (mode: FormMode) => void;
-}) {
+  rateYear,
+  upcomingRateChange,
+  initialQuery,
+}: RouteFormProps) {
   const interchangeOptions = useMemo(
     () =>
       interchanges.map((ic) => ({
@@ -169,162 +136,152 @@ export function RouteForm({
     </>
   );
 
-  const rateYear = getRateYear();
   const weekdayTimeOptions = getWeekdaySlots(rateYear).map((slot) => ({
     value: slot,
     label: getWeekdaySlotLabel(slot, rateYear),
   }));
-  const currentSlot = resolveTimeSlot(new Date());
+  const [initial] = useState(() => ({
+    currentSlot: resolveTimeSlot(new Date()),
+    options: getSavedQuoteOptions(initialQuery),
+    trip: initialQuery.day !== undefined || initialQuery.slot !== undefined
+      ? getSavedTripSelection(initialQuery, rateYear) : undefined,
+    commute: getSavedCommuteSelection(initialQuery, rateYear),
+  }));
+  const { currentSlot, options, trip, commute } = initial;
 
   const [vehicleClassId, setVehicleClassId] = useLocalStorage<VehicleClassId>(
     "407-vehicle-class",
     "light",
+    options.vehicleClassId,
   );
-  const [hasTransponder, setHasTransponder] = useLocalStorage("407-transponder", true);
-  const [dayType, setDayType] = useState<DayType>(currentSlot.dayType);
-  const [weekdaySlot, setWeekdaySlot] = useState<WeekdaySlot>(
-    currentSlot.dayType === "weekday" ? (currentSlot.slot as WeekdaySlot) : "7am",
+  const [vehicleTransponder, setVehicleTransponder] = useLocalStorage(
+    "407-transponder", true, options.vehicleClassId !== "motorcycle" ? options.hasTransponder : undefined,
   );
-  const [weekendSlot, setWeekendSlot] = useState<WeekendSlot>(
-    currentSlot.dayType === "weekend_or_holiday" ? (currentSlot.slot as WeekendSlot) : "10am",
+  const [motorcycleAccount, setMotorcycleAccount] = useLocalStorage(
+    "407-motorcycle-account-with-transponder", false,
+    options.vehicleClassId === "motorcycle" && mode === "commute" ? options.hasTransponder : undefined,
+  );
+  const isMotorcycle = vehicleClassId === "motorcycle";
+  const hasTransponder = isMotorcycle ? mode === "commute" && motorcycleAccount : vehicleTransponder;
+  const [dayType, setDayType] = useState<DayType>(trip?.dayType ?? currentSlot.dayType);
+  const [weekdaySlot, setWeekdaySlot] = useState<WeekdaySlot | "">(
+    trip?.dayType === "weekday" ? (trip.timeSlot?.dayType === "weekday" ? trip.timeSlot.slot : "")
+      : currentSlot.dayType === "weekday" ? currentSlot.slot : "7am",
+  );
+  const [weekendSlot, setWeekendSlot] = useState<WeekendSlot | "">(
+    trip?.dayType === "weekend_or_holiday" ? (trip.timeSlot?.dayType === "weekend_or_holiday" ? trip.timeSlot.slot : "")
+      : currentSlot.dayType === "weekend_or_holiday" ? currentSlot.slot : "10am",
   );
 
-  const [tripType, setTripType] = useState<TripType>("round_trip");
-  const [commuteDays, setCommuteDays] = useState<DayOfWeek[]>([1, 2, 3, 4, 5]);
-  const [goWeekdaySlot, setGoWeekdaySlot] = useState<WeekdaySlot>("7am");
-  const [returnWeekdaySlot, setReturnWeekdaySlot] = useState<WeekdaySlot>("330pm");
-  const [goWeekendSlot, setGoWeekendSlot] = useState<WeekendSlot>("10am");
-  const [returnWeekendSlot, setReturnWeekendSlot] = useState<WeekendSlot>("7pm");
+  const [tripType, setTripType] = useState<TripType>(commute.tripType);
+  const [commuteDays, setCommuteDays] = useState(commute.days);
+  const [goWeekdaySlot, setGoWeekdaySlot] = useState(commute.departure);
+  const [returnWeekdaySlot, setReturnWeekdaySlot] = useState(commute.returnSlot);
+  const [goWeekendSlot, setGoWeekendSlot] = useState(commute.weekendDeparture);
+  const [returnWeekendSlot, setReturnWeekendSlot] = useState(commute.weekendReturn);
 
   const [error, setError] = useState<string | null>(null);
 
-  const entry = useMemo(
-    () => interchanges.find((ic) => ic.id === entryId)!,
-    [interchanges, entryId],
-  );
-  const exit = useMemo(() => interchanges.find((ic) => ic.id === exitId)!, [interchanges, exitId]);
-  const missingRoute = !entryId || !exitId;
-  const sameInterchange = !missingRoute && entryId === exitId;
-  const vehicleClass = getVehicleClass({ id: vehicleClassId });
-
-  // Validate ramp access for the computed direction
-  const direction: "eastbound" | "westbound" | null =
-    entry && exit && !sameInterchange ? (exit.km > entry.km ? "eastbound" : "westbound") : null;
-
-  const routeError = (() => {
-    if (!direction || !entry || !exit) return null;
-    const ramps =
-      direction === "eastbound"
-        ? { entry: entry.eastbound, exit: exit.eastbound }
-        : { entry: entry.westbound, exit: exit.westbound };
-    if (!ramps.entry.hasOnRamp)
-      return entry.note ?? `${entry.name} does not have a ${direction} on-ramp.`;
-    if (!ramps.exit.hasOffRamp)
-      return exit.note ?? `${exit.name} does not have a ${direction} off-ramp.`;
-    return null;
-  })();
-
   const isRoundTrip = tripType === "round_trip";
-  const hasWeekdayDays = commuteDays.some((d) => d >= 1 && d <= 5);
-  const hasWeekendDays = commuteDays.includes(0) || commuteDays.includes(6);
+  const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear });
 
-  function getTimeSlot(): ResolvedTimeSlot {
-    return dayType === "weekday"
-      ? { dayType: "weekday", slot: weekdaySlot }
-      : { dayType: "weekend_or_holiday", slot: weekendSlot };
-  }
+  const quote = useMemo(() => {
+    if (!entryId || !exitId) return null;
 
-  function calculate() {
-    if (missingRoute || sameInterchange || routeError) {
-      const err = routeError ?? (sameInterchange ? "Entry and exit must be different" : undefined);
-      onTollResult(null, err);
-      onCommuteResult(null, err);
-      return;
+    const options = { vehicleClass: vehicleClassId, transponder: String(hasTransponder) };
+    if (mode === "commute") {
+      const input = resolveCommuteInput(entryId, exitId, {
+        ...options,
+        tripType,
+        days: commuteDays.join(","),
+        departure: goWeekdaySlot,
+        return: returnWeekdaySlot,
+        weekendDeparture: goWeekendSlot,
+        weekendReturn: returnWeekendSlot,
+      }, rateYear);
+      return { mode, input } as const;
     }
+    const input = resolveTripInput(entryId, exitId, {
+      ...options,
+      day: dayType === "weekday" ? "weekday" : "weekend",
+      slot: dayType === "weekday" ? weekdaySlot : weekendSlot,
+    }, rateYear);
+    return { mode, input } as const;
+  }, [
+    entryId, exitId, vehicleClassId, hasTransponder, mode, rateYear,
+    dayType, weekdaySlot, weekendSlot, tripType, commuteDays,
+    goWeekdaySlot, returnWeekdaySlot, goWeekendSlot, returnWeekendSlot,
+  ]);
 
-    const resolved = buildRouteInput({ entryId, exitId, vehicleClassId, hasTransponder });
-    if (!resolved.ok) {
-      onTollResult(null, resolved.error);
-      onCommuteResult(null, resolved.error);
-      return;
-    }
+  const routeError = quote && !quote.input.ok ? quote.input.error : null;
+  const needsTime = mode === "single"
+    ? (dayType === "weekday" ? weekdaySlot : weekendSlot) === ""
+    : !goWeekdaySlot || !goWeekendSlot || (isRoundTrip && (!returnWeekdaySlot || !returnWeekendSlot));
 
+  useEffect(() => {
     setError(null);
-    try {
-      if (mode === "commute") {
-        const schedule = isRoundTrip
-          ? {
-              tripType: "round_trip" as const,
-              goTimeSlot: { dayType: "weekday" as const, slot: goWeekdaySlot },
-              returnTimeSlot: { dayType: "weekday" as const, slot: returnWeekdaySlot },
-              weekendGoTimeSlot: { dayType: "weekend_or_holiday" as const, slot: goWeekendSlot },
-              weekendReturnTimeSlot: { dayType: "weekend_or_holiday" as const, slot: returnWeekendSlot },
-              commuteDays,
-            }
-          : {
-              tripType: "one_way" as const,
-              goTimeSlot: { dayType: "weekday" as const, slot: goWeekdaySlot },
-              weekendGoTimeSlot: { dayType: "weekend_or_holiday" as const, slot: goWeekendSlot },
-              commuteDays,
-            };
+    if (!quote || !quote.input.ok) {
+      const message = quote?.input.error;
+      onTollResult(null, message);
+      onCommuteResult(null, message);
+      return;
+    }
 
-        const estimate = computeCommuteEstimate({ route: resolved.route, ...schedule });
+    try {
+      if (quote.mode === "commute") {
+        const { input } = quote;
+        const { route, schedule, rateYear } = input;
+        const estimate = computeCommuteEstimate(input.commuteInput, rateYear);
         const nearby = computeNearbyComparison({
-          entryInterchange: resolved.entry,
-          exitInterchange: resolved.exit,
+          entryInterchange: input.entry,
+          exitInterchange: input.exit,
           interchanges,
-          route: resolved.route,
+          route,
           estimate,
           schedule,
         });
-
         onCommuteResult({
           estimate,
+          rateComparison: computeCommuteRateComparison(input.commuteInput, estimate, upcomingRateChange),
           nearby,
-          entryId,
-          exitId,
-          entryName: entry.name,
-          exitName: exit.name,
-          vehicleClassId,
-          tripType,
-          commuteDays,
-          hasTransponder,
+          entryId: input.entryId,
+          exitId: input.exitId,
+          entryName: input.entry.name,
+          exitName: input.exit.name,
+          vehicleClassId: route.vehicleClassId,
+          hasTransponder: route.hasTransponder,
+          tripType: schedule.tripType,
+          commuteDays: schedule.commuteDays,
           shareParams: {
-            goSlot: goWeekdaySlot,
-            ...(isRoundTrip ? { returnSlot: returnWeekdaySlot } : {}),
-            weekendGoSlot: goWeekendSlot,
-            ...(isRoundTrip ? { weekendReturnSlot: returnWeekendSlot } : {}),
+            goSlot: schedule.goTimeSlot.slot,
+            weekendGoSlot: schedule.weekendGoTimeSlot.slot,
+            ...(schedule.tripType === "round_trip" && {
+              returnSlot: schedule.returnTimeSlot.slot,
+              weekendReturnSlot: schedule.weekendReturnTimeSlot.slot,
+            }),
           },
         });
       } else {
-        const ts = getTimeSlot();
-        const result = calculateToll({ ...resolved.route, timeSlot: ts });
-        const byTimeSlot = computeAllTimeSlotCosts(resolved.route);
+        const { input } = quote;
+        const { route, timeSlot, rateYear } = input;
+        const tollInput = { ...route, timeSlot };
+        const result = calculateToll(tollInput, rateYear);
+        const byTimeSlot = computeAllTimeSlotCosts(route, rateYear);
         onTollResult({
           result: { ...result, byTimeSlot },
-          entryId,
-          exitId,
-          vehicleClassId,
-          hasTransponder,
+          rateComparison: computeTripRateComparison(tollInput, result, upcomingRateChange),
+          entryId: input.entryId,
+          exitId: input.exitId,
+          vehicleClassId: route.vehicleClassId,
+          hasTransponder: route.hasTransponder,
         });
       }
     } catch (err) {
+      onTollResult(null);
+      onCommuteResult(null);
       setError(err instanceof Error ? err.message : "Something went wrong");
     }
-  }
-
-  // Recalculate whenever any input changes
-  const calculateRef = useRef(calculate);
-  calculateRef.current = calculate;
-
-  useEffect(() => {
-    calculateRef.current();
-  }, [
-    entryId, exitId, vehicleClassId, hasTransponder, mode,
-    dayType, weekdaySlot, weekendSlot,
-    tripType, commuteDays, goWeekdaySlot, returnWeekdaySlot,
-    goWeekendSlot, returnWeekendSlot,
-  ]);
+  }, [quote, interchanges, onTollResult, onCommuteResult, upcomingRateChange]);
 
   return (
     <Card>
@@ -432,105 +389,46 @@ export function RouteForm({
           </div>
 
           {mode === "single" ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <StyledSelect
-                  label="Day"
-                  value={dayType}
-                  onChange={(v) => setDayType(v as DayType)}
-                  options={[
-                    { value: "weekday", label: "Weekday" },
-                    { value: "weekend_or_holiday", label: "Weekend / Holiday" },
-                  ]}
-                />
-                <StyledSelect
-                  label="Time"
-                  value={dayType === "weekday" ? weekdaySlot : weekendSlot}
-                  onChange={(v) => {
-                    if (dayType === "weekday") setWeekdaySlot(v as WeekdaySlot);
-                    else setWeekendSlot(v as WeekendSlot);
-                  }}
-                  options={dayType === "weekday" ? weekdayTimeOptions : WEEKEND_TIME_OPTIONS}
-                />
-              </div>
-            </div>
+            <TripFields
+              dayType={dayType}
+              weekdaySlot={weekdaySlot}
+              weekendSlot={weekendSlot}
+              weekdayOptions={weekdayTimeOptions}
+              weekendOptions={WEEKEND_TIME_OPTIONS}
+              onDayTypeChange={setDayType}
+              onWeekdaySlotChange={setWeekdaySlot}
+              onWeekendSlotChange={setWeekendSlot}
+            />
           ) : (
-            <>
-              <div className="space-y-3">
-                <span className="block text-sm font-medium text-slate-700">Days</span>
-                <DayPicker selected={commuteDays} onChange={setCommuteDays} />
-              </div>
-
-              {hasWeekdayDays && (
-                <div className="space-y-3">
-                  <span className="block text-sm font-medium text-slate-700">Weekday schedule</span>
-                  <div className={`grid gap-3 ${isRoundTrip ? "grid-cols-2" : "grid-cols-1"}`}>
-                    <StyledSelect
-                      label="Departure"
-                      value={goWeekdaySlot}
-                      onChange={(v) => setGoWeekdaySlot(v as WeekdaySlot)}
-                      options={weekdayTimeOptions}
-                    />
-                    {isRoundTrip && (
-                      <StyledSelect
-                        label="Return"
-                        value={returnWeekdaySlot}
-                        onChange={(v) => setReturnWeekdaySlot(v as WeekdaySlot)}
-                        options={weekdayTimeOptions}
-                      />
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {hasWeekendDays && (
-                <div className="space-y-3">
-                  <span className="block text-sm font-medium text-slate-700">Weekend schedule</span>
-                  <div className={`grid gap-3 ${isRoundTrip ? "grid-cols-2" : "grid-cols-1"}`}>
-                    <StyledSelect
-                      label="Departure"
-                      value={goWeekendSlot}
-                      onChange={(v) => setGoWeekendSlot(v as WeekendSlot)}
-                      options={WEEKEND_TIME_OPTIONS}
-                    />
-                    {isRoundTrip && (
-                      <StyledSelect
-                        label="Return"
-                        value={returnWeekendSlot}
-                        onChange={(v) => setReturnWeekendSlot(v as WeekendSlot)}
-                        options={WEEKEND_TIME_OPTIONS}
-                      />
-                    )}
-                  </div>
-                </div>
-              )}
-            </>
+            <CommuteFields
+              commuteDays={commuteDays}
+              isRoundTrip={isRoundTrip}
+              goWeekdaySlot={goWeekdaySlot}
+              returnWeekdaySlot={returnWeekdaySlot}
+              goWeekendSlot={goWeekendSlot}
+              returnWeekendSlot={returnWeekendSlot}
+              weekdayOptions={weekdayTimeOptions}
+              weekendOptions={WEEKEND_TIME_OPTIONS}
+              onCommuteDaysChange={setCommuteDays}
+              onGoWeekdaySlotChange={setGoWeekdaySlot}
+              onReturnWeekdaySlotChange={setReturnWeekdaySlot}
+              onGoWeekendSlotChange={setGoWeekendSlot}
+              onReturnWeekendSlotChange={setReturnWeekendSlot}
+            />
           )}
 
-          {vehicleClass.hasTransponderOption && (
+          {(vehicleClass.hasTransponderOption || mode === "commute") && (
             <div className="border-t border-slate-100 pt-4">
-              <Toggle
+              <TransponderField
+                vehicleClass={vehicleClass}
+                commute={mode === "commute"}
                 checked={hasTransponder}
-                onChange={setHasTransponder}
-                label="I have a transponder"
-                detail={
-                  !hasTransponder
-                    ? `+${(vehicleClass.cameraChargeCents / 100).toFixed(2)} camera charge per trip`
-                    : undefined
-                }
+                onChange={isMotorcycle ? setMotorcycleAccount : setVehicleTransponder}
               />
             </div>
           )}
 
-          {sameInterchange && (
-            <p className="text-center text-xs text-amber-600">
-              Entry and exit must be different interchanges.
-            </p>
-          )}
-
-          {routeError && !sameInterchange && (
-            <p className="text-center text-xs text-amber-600">{routeError}</p>
-          )}
+          {routeError && !needsTime && <p className="text-center text-xs text-amber-700">{routeError}</p>}
 
           {error && (
             <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>

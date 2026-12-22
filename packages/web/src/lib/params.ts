@@ -1,69 +1,5 @@
-import type {
-  WeekdaySlot,
-  WeekendSlot,
-  ResolvedTimeSlot,
-  DayOfWeek,
-  TripType,
-  VehicleClassId,
-} from "@407-tolls/core";
-import { getRateYear, getWeekdaySlots, WEEKEND_SLOTS, VehicleClassIdSchema } from "@407-tolls/core";
-import type { TollQueryParams, CommuteQueryParams } from "./types";
+import type { TollQueryParams, CommuteQueryParams, Query } from "./types";
 import { buildSlugRoute } from "./slugs";
-
-export function requireParam(url: URL, key: string): string {
-  const value = url.searchParams.get(key);
-  if (!value) throw new Error(`Missing required param: ${key}`);
-  return value;
-}
-
-export function getParam(url: URL, key: string, fallback: string): string {
-  return url.searchParams.get(key) ?? fallback;
-}
-
-export function getString(
-  query: Record<string, string | string[] | undefined>,
-  key: string,
-  fallback: string,
-): string {
-  const val = query[key];
-  return typeof val === "string" ? val : fallback;
-}
-
-export function validWeekdaySlots(): Set<string> {
-  return new Set(getWeekdaySlots(getRateYear()));
-}
-
-export const VALID_WEEKEND_SLOTS = new Set<string>(WEEKEND_SLOTS);
-
-export function parseTimeSlot(time: string, day: string): ResolvedTimeSlot {
-  if (day === "weekend") {
-    const slot = (VALID_WEEKEND_SLOTS.has(time) ? time : "10am") as WeekendSlot;
-    return { dayType: "weekend_or_holiday", slot };
-  }
-  const slot = (validWeekdaySlots().has(time) ? time : "7am") as WeekdaySlot;
-  return { dayType: "weekday", slot };
-}
-
-export function parseSlot(value: string, validSet: Set<string>, fallback: string): string {
-  return validSet.has(value) ? value : fallback;
-}
-
-export function parseDays(value: string): DayOfWeek[] {
-  const parsed = value
-    .split(",")
-    .map(Number)
-    .filter((d) => d >= 0 && d <= 6) as DayOfWeek[];
-  return parsed.length > 0 ? parsed : [1, 2, 3, 4, 5];
-}
-
-export function parseVehicleClass(value: string): VehicleClassId {
-  const result = VehicleClassIdSchema.safeParse(value);
-  return result.success ? result.data : "light";
-}
-
-export function parseTripType(value: string): TripType {
-  return value === "one_way" ? "one_way" : "round_trip";
-}
 
 function buildTollSearchParams(params: TollQueryParams): URLSearchParams {
   return new URLSearchParams({
@@ -108,4 +44,29 @@ export function buildTripShareUrl(params: TollQueryParams): string {
 
 export function buildCommuteShareUrl(params: CommuteQueryParams): string {
   return `/commute/${buildSlugRoute(params.entryId, params.exitId)}?${buildCommuteSearchParams(params)}`;
+}
+
+function buildCalculatorUrl(entryId: string, exitId: string, mode: "trip" | "commute", settings: URLSearchParams) {
+  return `/?${new URLSearchParams({ entry: entryId, exit: exitId, mode })}&${settings}`;
+}
+
+export function buildTripEditUrl(params: TollQueryParams): string {
+  return buildCalculatorUrl(params.entryId, params.exitId, "trip", buildTollSearchParams(params));
+}
+
+export function buildCommuteEditUrl(params: CommuteQueryParams): string {
+  return buildCalculatorUrl(params.entryId, params.exitId, "commute", buildCommuteSearchParams(params));
+}
+
+export function buildQuoteRecoveryUrl(entryId: string, exitId: string, mode: "trip" | "commute", query: Query) {
+  const settings = new URLSearchParams();
+  const modeFields = mode === "trip"
+    ? ["day", "slot"]
+    : ["tripType", "days", "departure", "return", "weekendDeparture", "weekendReturn"];
+  for (const field of ["vehicleClass", "transponder", ...modeFields]) {
+    const value = query[field];
+    if (typeof value === "string") settings.set(field, value);
+    else if (value) for (const item of value) settings.append(field, item);
+  }
+  return buildCalculatorUrl(entryId, exitId, mode, settings);
 }

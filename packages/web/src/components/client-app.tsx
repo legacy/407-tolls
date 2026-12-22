@@ -3,19 +3,16 @@
 import { useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocalStorage } from "@/lib/use-local-storage";
+import { searchParamsToQuery } from "@/lib/quote-input";
 import type {
   TollPoint,
   Interchange,
-  TollResponse,
-  CommuteEstimate,
-  NearbyComparison,
-  TripType,
-  VehicleClassId,
-  DayOfWeek,
+  RateYear,
+  UpcomingRateChange,
 } from "@407-tolls/core";
 import { HighwayMap } from "./map/highway-map";
 import { ZoneLegend } from "./map/zone-legend";
-import { RouteForm, type FormMode } from "./form/route-form";
+import { RouteForm, type CommuteFormResult, type FormMode, type TripFormResult } from "./form/route-form";
 import { TollBreakdownView } from "./results/toll-breakdown";
 import { TimeChart } from "./results/time-chart";
 import { CommuteBreakdown } from "./results/commute-breakdown";
@@ -26,99 +23,46 @@ export function ClientApp({
   gantries,
   interchanges,
   highwayGeometry,
+  rateYear,
+  upcomingRateChange,
 }: {
   gantries: TollPoint[];
   interchanges: Interchange[];
   highwayGeometry: Array<[number, number]>;
+  rateYear: RateYear;
+  upcomingRateChange?: UpcomingRateChange;
 }) {
   const searchParams = useSearchParams();
   const urlEntry = searchParams.get("entry") ?? undefined;
   const urlExit = searchParams.get("exit") ?? undefined;
   const urlMode = searchParams.get("mode");
+  const query = searchParamsToQuery(searchParams);
 
   const [entryId, setEntryId] = useLocalStorage("407-entry", "25", urlEntry);
   const [exitId, setExitId] = useLocalStorage("407-exit", "33", urlExit);
   const [activeField, setActiveField] = useState<"entry" | "exit">("entry");
   const [mode, setMode] = useState<FormMode>(urlMode === "commute" ? "commute" : "single");
-  const [tollResult, setTollResult] = useState<{
-    data: TollResponse;
-    vehicleClassId: VehicleClassId;
-    hasTransponder: boolean;
-  } | null>(null);
-  const [commuteResult, setCommuteResult] = useState<{
-    estimate: CommuteEstimate;
-    nearby: NearbyComparison;
-    entryId: string;
-    exitId: string;
-    entryName: string;
-    exitName: string;
-    vehicleClassId: VehicleClassId;
-    tripType: TripType;
-    commuteDays: DayOfWeek[];
-    hasTransponder: boolean;
-    shareParams: {
-      goSlot: string;
-      returnSlot?: string;
-      weekendGoSlot: string;
-      weekendReturnSlot?: string;
-    };
-  } | null>(null);
+  const [tollResult, setTollResult] = useState<TripFormResult | null>(null);
+  const [commuteResult, setCommuteResult] = useState<CommuteFormResult | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<{
     entryId: string;
     exitId: string;
   } | null>(null);
   const [routeError, setRouteError] = useState<string | null>(null);
 
-  function handleTollResult(args: {
-    result: TollResponse;
-    entryId: string;
-    exitId: string;
-    vehicleClassId: VehicleClassId;
-    hasTransponder: boolean;
-  } | null, error?: string) {
+  const handleTollResult = useCallback((args: TripFormResult | null, error?: string) => {
     setRouteError(error ?? null);
-    if (!args) {
-      setTollResult(null);
-      setSelectedRoute(null);
-      return;
-    }
-    setTollResult({
-      data: args.result,
-      vehicleClassId: args.vehicleClassId,
-      hasTransponder: args.hasTransponder,
-    });
-    setCommuteResult(null);
-    setSelectedRoute({ entryId: args.entryId, exitId: args.exitId });
-  }
+    setTollResult(args);
+    if (args) setCommuteResult(null);
+    setSelectedRoute(args ? { entryId: args.entryId, exitId: args.exitId } : null);
+  }, []);
 
-  function handleCommuteResult(args: {
-    estimate: CommuteEstimate;
-    nearby: NearbyComparison;
-    entryId: string;
-    exitId: string;
-    entryName: string;
-    exitName: string;
-    vehicleClassId: VehicleClassId;
-    tripType: TripType;
-    commuteDays: DayOfWeek[];
-    hasTransponder: boolean;
-    shareParams: {
-      goSlot: string;
-      returnSlot?: string;
-      weekendGoSlot: string;
-      weekendReturnSlot?: string;
-    };
-  } | null, error?: string) {
+  const handleCommuteResult = useCallback((args: CommuteFormResult | null, error?: string) => {
     setRouteError(error ?? null);
-    if (!args) {
-      setCommuteResult(null);
-      setSelectedRoute(null);
-      return;
-    }
     setCommuteResult(args);
-    setTollResult(null);
-    setSelectedRoute({ entryId: args.entryId, exitId: args.exitId });
-  }
+    if (args) setTollResult(null);
+    setSelectedRoute(args ? { entryId: args.entryId, exitId: args.exitId } : null);
+  }, []);
 
   const handleInterchangeClick = useCallback(
     (interchangeId: string) => {
@@ -185,23 +129,27 @@ export function ClientApp({
             onModeChange={handleModeChange}
             onTollResult={handleTollResult}
             onCommuteResult={handleCommuteResult}
+            rateYear={rateYear}
+            upcomingRateChange={upcomingRateChange}
+            initialQuery={query}
           />
         </div>
         <div className="lg:col-span-3 space-y-6">
           {mode === "single" && tollResult ? (
             <>
               <TollBreakdownView
-                breakdown={tollResult.data}
-                entryId={selectedRoute!.entryId}
-                exitId={selectedRoute!.exitId}
+                breakdown={tollResult.result}
+                rateComparison={tollResult.rateComparison}
+                entryId={tollResult.entryId}
+                exitId={tollResult.exitId}
                 vehicleClassId={tollResult.vehicleClassId}
                 hasTransponder={tollResult.hasTransponder}
               />
-              {tollResult.data.byTimeSlot.length > 0 && (
+              {tollResult.result.byTimeSlot.length > 0 && (
                 <TimeChart
-                  data={tollResult.data.byTimeSlot}
-                  currentSlot={tollResult.data.timeSlot.slot}
-                  currentDayType={tollResult.data.timeSlot.dayType}
+                  data={tollResult.result.byTimeSlot}
+                  currentSlot={tollResult.result.timeSlot.slot}
+                  currentDayType={tollResult.result.timeSlot.dayType}
                 />
               )}
             </>
@@ -209,6 +157,7 @@ export function ClientApp({
             <>
               <CommuteBreakdown
                 estimate={commuteResult.estimate}
+                rateComparison={commuteResult.rateComparison}
                 entryName={commuteResult.entryName}
                 exitName={commuteResult.exitName}
                 vehicleClassId={commuteResult.vehicleClassId}
@@ -248,7 +197,7 @@ export function ClientApp({
                   </svg>
                 </div>
                 <p className="text-sm font-medium text-slate-500">
-                  {routeError ? "Route not available" : "Select your route"}
+                  {routeError ? "Estimate unavailable" : "Select your route"}
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
                   {routeError ?? "Pick entry and exit interchanges or click the map"}

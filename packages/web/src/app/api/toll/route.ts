@@ -1,57 +1,22 @@
 import { NextResponse } from "next/server";
 import { calculateToll, computeAllTimeSlotCosts } from "@407-tolls/core";
-import type { WeekdaySlot, WeekendSlot } from "@407-tolls/core";
-import { buildRouteInput } from "@/lib/load-toll-points";
-import {
-  validWeekdaySlots,
-  VALID_WEEKEND_SLOTS,
-  requireParam,
-  getParam,
-  parseVehicleClass,
-} from "@/lib/params";
+import { resolveTripInput } from "@/lib/build-trip-input";
 import { getRateCacheHeaders } from "@/lib/cache";
+import { searchParamsToQuery } from "@/lib/quote-input";
 
 export async function GET(req: Request) {
   try {
-    const url = new URL(req.url);
-    const entryId = url.searchParams.get("entry");
-    const exitId = url.searchParams.get("exit");
-
-    if (!entryId || !exitId) {
-      return NextResponse.json({ error: "Missing entry or exit" }, { status: 400 });
+    const query = searchParamsToQuery(new URL(req.url).searchParams);
+    if (typeof query.entry !== "string" || typeof query.exit !== "string" || !query.entry || !query.exit) {
+      return NextResponse.json({ error: "Provide one entry and one exit." }, { status: 400 });
     }
 
-    const vehicleClassId = parseVehicleClass(requireParam(url, "vehicleClass"));
-    const transponder = getParam(url, "transponder", "true") !== "false";
-    const day = getParam(url, "day", "weekday");
-    const slot = getParam(url, "slot", "7am");
+    const trip = resolveTripInput(query.entry, query.exit, query);
+    if (!trip.ok) return NextResponse.json({ error: trip.error }, { status: 400 });
 
-    const resolved = buildRouteInput({
-      entryId,
-      exitId,
-      vehicleClassId,
-      hasTransponder: transponder,
-    });
-    if (!resolved.ok) {
-      return NextResponse.json({ error: resolved.error }, { status: 400 });
-    }
-
-    const isWeekend = day === "weekend";
-    if (isWeekend && !VALID_WEEKEND_SLOTS.has(slot)) {
-      return NextResponse.json({ error: "Invalid time slot" }, { status: 400 });
-    }
-    if (!isWeekend && !validWeekdaySlots().has(slot)) {
-      return NextResponse.json({ error: "Invalid time slot" }, { status: 400 });
-    }
-
-    const timeSlot = isWeekend
-      ? { dayType: "weekend_or_holiday" as const, slot: slot as WeekendSlot }
-      : { dayType: "weekday" as const, slot: slot as WeekdaySlot };
-
-    const result = calculateToll({ ...resolved.route, timeSlot });
-    const byTimeSlot = computeAllTimeSlotCosts(resolved.route);
-
-    return NextResponse.json({ ...result, byTimeSlot }, { headers: getRateCacheHeaders() });
+    const result = calculateToll({ ...trip.route, timeSlot: trip.timeSlot }, trip.rateYear);
+    const byTimeSlot = computeAllTimeSlotCosts(trip.route, trip.rateYear);
+    return NextResponse.json({ ...result, byTimeSlot }, { headers: getRateCacheHeaders(trip.rateYear) });
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

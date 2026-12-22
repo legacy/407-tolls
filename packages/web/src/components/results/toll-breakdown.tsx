@@ -1,4 +1,4 @@
-import type { TollBreakdown, Zone, VehicleClassId } from "@407-tolls/core";
+import type { TripRateComparison, TollBreakdown, Zone, VehicleClassId } from "@407-tolls/core";
 import { getVehicleClass } from "@407-tolls/core";
 import { Card, CardHeader, CardBody } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -7,6 +7,7 @@ import { zoneColors } from "@/lib/design/tokens";
 import { formatDollars } from "@/lib/format";
 import { buildTripShareUrl } from "@/lib/params";
 import { TransponderCallout } from "../ui/transponder-callout";
+import { UpcomingTripRates } from "./upcoming-rate-comparison";
 
 function DirectionBadge({ direction }: { direction: string }) {
   const isEast = direction === "eastbound";
@@ -31,6 +32,7 @@ function ZoneBadge({ zone }: { zone: Zone }) {
 
 export function TollBreakdownView({
   breakdown,
+  rateComparison,
   entryId,
   exitId,
   vehicleClassId,
@@ -38,6 +40,7 @@ export function TollBreakdownView({
   children,
 }: {
   breakdown: TollBreakdown;
+  rateComparison?: TripRateComparison;
   entryId: string;
   exitId: string;
   vehicleClassId: VehicleClassId;
@@ -51,8 +54,8 @@ export function TollBreakdownView({
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between">
+      <CardHeader className="space-y-4">
+        <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="text-sm font-semibold text-slate-900">Toll Estimate</h2>
@@ -65,9 +68,12 @@ export function TollBreakdownView({
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="text-2xl font-bold tracking-tight text-slate-900">
-              {formatDollars(breakdown.totalCents)}
-            </span>
+            <div className="text-right">
+              <p className="text-2xl font-bold tabular-nums tracking-tight text-slate-900">
+                {formatDollars(breakdown.totalCents)}
+              </p>
+              {rateComparison && <p className="text-xs text-slate-500">current estimate</p>}
+            </div>
             <ShareButton
               url={buildTripShareUrl({
                 entryId,
@@ -80,6 +86,7 @@ export function TollBreakdownView({
             />
           </div>
         </div>
+        {rateComparison && <UpcomingTripRates comparison={rateComparison} />}
       </CardHeader>
 
       {children && <div className="border-b border-slate-100 px-6 py-3">{children}</div>}
@@ -144,6 +151,7 @@ export function TollBreakdownView({
               <TransponderCallout
                 hasTransponder={hasTransponder}
                 vehicleClass={vehicleClass}
+                rateYear={breakdown.rateYear}
               />
             </div>
           )}

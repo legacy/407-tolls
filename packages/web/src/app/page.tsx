@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { getRateNotice, getRateYear, TOLL_TIME_ZONE } from "@407-tolls/core";
+import { getRateYear, TOLL_TIME_ZONE } from "@407-tolls/core";
 import type { Metadata } from "next";
 import { gantries, interchanges, highwayGeometry } from "@/data";
 import { ClientApp } from "@/components/client-app";
 import { BASE_URL } from "@/lib/constants";
-import { isFeatureEnabled } from "@/lib/feature-flags";
+import { getVisibleRateChange } from "@/lib/upcoming-rate-change";
 
 export const metadata: Metadata = {
   alternates: { canonical: BASE_URL },
@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 
 export default function Home() {
   const now = Date.now();
-  const notice = isFeatureEnabled("upcomingRateNotice") ? getRateNotice(now) : undefined;
-  const upcomingSchedule = notice?.visible ? notice.schedule : undefined;
+  const upcomingSchedule = getVisibleRateChange(now);
   const effectiveDate = upcomingSchedule && new Intl.DateTimeFormat("en-CA", {
-    dateStyle: "long",
+    month: "long",
+    day: "numeric",
     timeZone: TOLL_TIME_ZONE,
   }).format(upcomingSchedule.effectiveAt);
   const jsonLd = {
@@ -40,21 +40,22 @@ export default function Home() {
         {upcomingSchedule && (
           <section
             aria-labelledby="rate-update-heading"
-            className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            className="mb-4 flex flex-col items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
           >
-            <h2 id="rate-update-heading" className="font-semibold">
-              407 ETR rates and fees change {effectiveDate}
-            </h2>
-            <p className="mt-1">
-              Calculator estimates use the {getRateYear(now)} schedule. For travel on or after {effectiveDate}, see{" "}
-              <a
-                href="https://www.407etr.com/en/rates"
-                className="font-medium underline underline-offset-2"
-              >
-                407 ETR’s published {upcomingSchedule.year} rates and fees
-              </a>
-              .
-            </p>
+            <div>
+              <h2 id="rate-update-heading" className="font-semibold">
+                {upcomingSchedule.year} toll rates take effect {effectiveDate}
+              </h2>
+              <p className="mt-1 text-amber-900">
+                Estimates will update automatically when the new rates take effect.
+              </p>
+            </div>
+            <a
+              href="https://www.407etr.com/en/rates"
+              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded text-sm font-medium underline decoration-amber-500 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-700"
+            >
+              View published rates and fees <span aria-hidden="true">↗</span>
+            </a>
           </section>
         )}
         <Suspense>
@@ -62,6 +63,8 @@ export default function Home() {
             gantries={gantries}
             interchanges={interchanges}
             highwayGeometry={highwayGeometry}
+            rateYear={getRateYear(now)}
+            upcomingRateChange={upcomingSchedule}
           />
         </Suspense>
       </main>

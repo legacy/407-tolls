@@ -1,9 +1,10 @@
+import { searchParamsToQuery } from "@/lib/quote-input";
 import { getRateCacheHeaders } from "@/lib/cache";
 import { ImageResponse } from "next/og";
 import { calculateToll, getVehicleClass } from "@407-tolls/core";
 import { buildTripInput } from "@/lib/build-trip-input";
 import { formatDollars, formatTimeSlot } from "@/lib/format";
-import { OG_SIZE, OG_MAX_NAME_LENGTH, loadFonts, OgDefault, OgCard, OgBadge, truncate, searchParamsToQuery } from "@/lib/og";
+import { OG_SIZE, OG_MAX_NAME_LENGTH, loadFonts, OgDefault, OgCard, OgBadge, truncate } from "@/lib/og";
 
 export const runtime = "nodejs";
 
@@ -13,15 +14,14 @@ export async function GET(req: Request) {
   if (!routeParam) return OgDefault();
 
   const trip = buildTripInput(routeParam, searchParamsToQuery(searchParams));
-  if (!trip) return OgDefault();
+  if (!trip || !trip.ok) return OgDefault();
 
   const result = calculateToll({
     ...trip.route,
     timeSlot: trip.timeSlot,
-    hasTransponder: trip.transponder,
-  });
+  }, trip.rateYear);
 
-  const vehicleClass = getVehicleClass({ id: trip.route.vehicleClassId });
+  const vehicleClass = getVehicleClass({ id: trip.route.vehicleClassId, rateYear: trip.rateYear });
   const totalKm = result.perZone.reduce((sum, z) => sum + z.distanceKm, 0);
   const zoneCount = result.perZone.length;
   const fonts = await loadFonts();
@@ -32,17 +32,17 @@ export async function GET(req: Request) {
     ...trip.route,
     timeSlot: trip.timeSlot,
     hasTransponder: true,
-  });
+  }, trip.rateYear);
   const withoutTransponder = calculateToll({
     ...trip.route,
     timeSlot: trip.timeSlot,
     hasTransponder: false,
-  });
+  }, trip.rateYear);
   const diffCents = withoutTransponder.totalCents - withTransponder.totalCents;
   const savings = diffCents > 0
-    ? trip.transponder
-      ? { variant: "positive" as const, text: `Saving ${formatDollars(diffCents)} with transponder` }
-      : { variant: "negative" as const, text: `Paying ${formatDollars(diffCents)} extra without transponder` }
+    ? trip.route.hasTransponder
+      ? { variant: "positive" as const, text: `${formatDollars(diffCents)} camera charge avoided` }
+      : { variant: "negative" as const, text: `Includes ${formatDollars(diffCents)} camera charge` }
     : null;
 
   return new ImageResponse(
@@ -69,6 +69,6 @@ export async function GET(req: Request) {
       pills={[`${totalKm.toFixed(1)} km`, `${zoneCount} zones`, vehicleClass.name, formatTimeSlot(trip.timeSlot.slot)]}
       ctaText="Calculate your toll →"
     />,
-    { ...OG_SIZE, fonts, headers: getRateCacheHeaders() },
+    { ...OG_SIZE, fonts, headers: getRateCacheHeaders(trip.rateYear) },
   );
 }
