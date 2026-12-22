@@ -12,6 +12,15 @@ import type {
 import type { RateYear } from "../types";
 import { getRateSchedule, getRateYear } from "./rate-year";
 
+export const VEHICLE_CLASS_THRESHOLDS = {
+  weightKg: 5000,
+  lengthMetres: 6.09,
+  heightMetres: 2.03,
+} as const;
+
+const { weightKg, lengthMetres, heightMetres } = VEHICLE_CLASS_THRESHOLDS;
+const weightLabel = `${weightKg.toLocaleString("en-CA")} kg`;
+
 const vehicleMetadata = {
   motorcycle: {
     id: "motorcycle",
@@ -25,7 +34,7 @@ const vehicleMetadata = {
     id: "light",
     apiId: 2,
     name: "Light Vehicle",
-    description: "Cars, vans, SUVs, small pick-up trucks (under 5,000 kg).",
+    description: `Cars, vans, SUVs and small pickups under ${weightLabel}, shorter than ${lengthMetres} m and under ${heightMetres} m tall. See Medium for vans, SUVs or pickups towing a trailer.`,
     hasTransponderOption: true,
     requiresTransponder: false,
   },
@@ -33,7 +42,7 @@ const vehicleMetadata = {
     id: "medium",
     apiId: 3,
     name: "Medium Vehicle",
-    description: "Sprinter vans, large pick-up trucks and SUVs, trucks and vans towing a trailer (under 5,000 kg).",
+    description: `Under ${weightLabel} and at least ${lengthMetres} m long or at least ${heightMetres} m tall. Also covers vans, pickups and SUVs in that weight range when towing a trailer.`,
     hasTransponderOption: true,
     requiresTransponder: false,
   },
@@ -41,7 +50,7 @@ const vehicleMetadata = {
     id: "heavy_single",
     apiId: 4,
     name: "Heavy Single-Unit",
-    description: "Buses, trucks, tractors (over 5,000 kg).",
+    description: `A truck, tractor or bus without a trailer, with a gross or registered gross weight over ${weightLabel}.`,
     hasTransponderOption: true,
     requiresTransponder: true,
   },
@@ -49,7 +58,7 @@ const vehicleMetadata = {
     id: "heavy_multi",
     apiId: 6,
     name: "Heavy Multi-Unit",
-    description: "Trucks and tractors with trailers (over 5,000 kg).",
+    description: `A truck or tractor towing one or more trailers, with a gross or registered gross weight over ${weightLabel}.`,
     hasTransponderOption: true,
     requiresTransponder: true,
   },

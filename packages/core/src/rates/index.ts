@@ -1,5 +1,6 @@
 export {
   VEHICLE_CLASSES,
+  VEHICLE_CLASS_THRESHOLDS,
   getVehicleClass,
   buildRateKey,
   getRate,

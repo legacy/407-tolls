@@ -3,6 +3,7 @@
 import type { VehicleClassId, VehicleClass } from "@407-tolls/core";
 import { VEHICLE_CLASSES } from "@407-tolls/core";
 import { Tooltip, TooltipProvider } from "../ui/tooltip";
+import { VehicleClassGuide } from "./vehicle-class-guide";
 
 const iconClass = "h-7 w-7";
 
@@ -76,6 +77,7 @@ function VehicleOption({
     >
       <button
         type="button"
+        aria-pressed={selected}
         onClick={onSelect}
         className={`flex min-h-11 min-w-0 grow basis-1/4 flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center transition-all duration-150 @min-[19rem]:basis-0 ${
           selected
@@ -83,7 +85,7 @@ function VehicleOption({
             : "text-slate-600 hover:bg-slate-50 hover:text-slate-700"
         }`}
       >
-        {vehicleIcons[vehicleClass.id]}
+        <span aria-hidden="true">{vehicleIcons[vehicleClass.id]}</span>
         <span className="text-[10px] font-medium leading-tight">{vehicleClass.name}</span>
       </button>
     </Tooltip>
@@ -100,7 +102,7 @@ export function VehicleClassSelector({
   return (
     <TooltipProvider>
       <div className="@container">
-        <div className="flex flex-wrap gap-1">
+        <div role="group" aria-label="Vehicle class" className="flex flex-wrap gap-1">
           {VEHICLE_CLASSES.map((vc) => (
             <VehicleOption
               key={vc.id}
@@ -110,6 +112,7 @@ export function VehicleClassSelector({
             />
           ))}
         </div>
+        <VehicleClassGuide />
       </div>
     </TooltipProvider>
   );

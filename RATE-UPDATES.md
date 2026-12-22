@@ -4,6 +4,7 @@
 
 - Open the [407 ETR rate charts](https://www.407etr.com/en/rates). Collect the effective date, per-kilometre rates, and fees for motorcycle, light, medium, heavy single-unit, and heavy multiple-unit vehicles.
 - Review both directions, every published time window, all 12 zones, and the trip, camera, and monthly account fees. A camera charge of zero can be valid.
+- Check whether the published vehicle size, weight, and trailer definitions changed. Update the [vehicle descriptions](packages/core/src/rates/vehicle-registry.ts) used by the calculator’s class guide if needed.
 - Verify the first transponder’s monthly and annual lease prices before tax across the published vehicle classes. The app displays one base lease per rate year. If the operator publishes different base prices by class, update the schedule model and the display together.
 - Record the source URL in each year's vehicle file. Keep older schedules intact. If a year's rates have yet to be published, leave that schedule out.
 
