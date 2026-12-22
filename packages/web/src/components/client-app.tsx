@@ -2,8 +2,8 @@
 
 import { useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import { useLocalStorage } from "@/lib/use-local-storage";
-import { searchParamsToQuery } from "@/lib/quote-input";
+import { useQuoteDraft } from "@/lib/quote-draft/use-quote-draft";
+import type { QuoteDraft } from "@/lib/quote-draft/draft";
 import type {
   TollPoint,
   Interchange,
@@ -12,7 +12,7 @@ import type {
 } from "@407-tolls/core";
 import { HighwayMap } from "./map/highway-map";
 import { ZoneLegend } from "./map/zone-legend";
-import { RouteForm, type CommuteFormResult, type FormMode, type TripFormResult } from "./form/route-form";
+import { RouteForm, type CommuteFormResult, type TripFormResult } from "./form/route-form";
 import { TollBreakdownView } from "./results/toll-breakdown";
 import { TimeChart } from "./results/time-chart";
 import { CommuteBreakdown } from "./results/commute-breakdown";
@@ -33,15 +33,9 @@ export function ClientApp({
   upcomingRateChange?: UpcomingRateChange;
 }) {
   const searchParams = useSearchParams();
-  const urlEntry = searchParams.get("entry") ?? undefined;
-  const urlExit = searchParams.get("exit") ?? undefined;
-  const urlMode = searchParams.get("mode");
-  const query = searchParamsToQuery(searchParams);
-
-  const [entryId, setEntryId] = useLocalStorage("407-entry", "25", urlEntry);
-  const [exitId, setExitId] = useLocalStorage("407-exit", "33", urlExit);
+  const { draft, updateDraft } = useQuoteDraft(searchParams.toString(), rateYear);
+  const { entryId, exitId, mode } = draft;
   const [activeField, setActiveField] = useState<"entry" | "exit">("entry");
-  const [mode, setMode] = useState<FormMode>(urlMode === "commute" ? "commute" : "single");
   const [tollResult, setTollResult] = useState<TripFormResult | null>(null);
   const [commuteResult, setCommuteResult] = useState<CommuteFormResult | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<{
@@ -68,30 +62,31 @@ export function ClientApp({
     (interchangeId: string) => {
       // Clicking a selected entry deselects it
       if (interchangeId === entryId) {
-        setEntryId("");
+        updateDraft({ entryId: "" });
         setActiveField("entry");
         return;
       }
       // Clicking a selected exit deselects it
       if (interchangeId === exitId) {
-        setExitId("");
+        updateDraft({ exitId: "" });
         setActiveField(entryId ? "exit" : "entry");
         return;
       }
       // Fill entry first if empty, otherwise use activeField
       if (!entryId || activeField === "entry") {
-        setEntryId(interchangeId);
+        updateDraft({ entryId: interchangeId });
         setActiveField("exit");
       } else {
-        setExitId(interchangeId);
+        updateDraft({ exitId: interchangeId });
         setActiveField("entry");
       }
     },
-    [activeField, entryId, exitId, setEntryId, setExitId],
+    [activeField, entryId, exitId, updateDraft],
   );
 
-  function handleModeChange(newMode: FormMode) {
-    setMode(newMode);
+  function handleModeChange(newMode: QuoteDraft["mode"]) {
+    if (newMode === mode) return;
+    updateDraft({ mode: newMode });
     setTollResult(null);
     setCommuteResult(null);
   }
@@ -121,17 +116,16 @@ export function ClientApp({
         <div className="lg:col-span-2">
           <RouteForm
             interchanges={interchanges}
-            entryId={entryId}
-            exitId={exitId}
-            onEntryChange={(id) => { setEntryId(id); setActiveField("exit"); }}
-            onExitChange={(id) => { setExitId(id); setActiveField("entry"); }}
-            mode={mode}
+            draft={draft}
+            onDraftChange={updateDraft}
+            onEntryChange={(id) => { updateDraft({ entryId: id }); setActiveField("exit"); }}
+            onExitChange={(id) => { updateDraft({ exitId: id }); setActiveField("entry"); }}
+            onSwap={() => { updateDraft({ entryId: exitId, exitId: entryId }); setActiveField("entry"); }}
             onModeChange={handleModeChange}
             onTollResult={handleTollResult}
             onCommuteResult={handleCommuteResult}
             rateYear={rateYear}
             upcomingRateChange={upcomingRateChange}
-            initialQuery={query}
           />
         </div>
         <div className="lg:col-span-3 space-y-6">
@@ -172,10 +166,7 @@ export function ClientApp({
                 comparison={commuteResult.nearby}
                 entryName={commuteResult.entryName}
                 exitName={commuteResult.exitName}
-                onAlternativeClick={(role, id) => {
-                  if (role === "entry") setEntryId(id);
-                  else setExitId(id);
-                }}
+                onAlternativeClick={(role, id) => updateDraft(role === "entry" ? { entryId: id } : { exitId: id })}
               />
             </>
           ) : (

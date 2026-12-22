@@ -7,15 +7,12 @@ import type {
   NearbyComparison,
   DayOfWeek,
   Interchange,
-  DayType,
   TripRateComparison,
   CommuteRateComparison,
   RateYear,
   TripType,
   UpcomingRateChange,
   VehicleClassId,
-  WeekdaySlot,
-  WeekendSlot,
 } from "@407-tolls/core";
 import {
   calculateToll,
@@ -27,7 +24,6 @@ import {
   getVehicleClass,
   getWeekdaySlotLabel,
   getWeekdaySlots,
-  resolveTimeSlot,
   WEEKEND_SLOT_LABELS,
   WEEKEND_SLOTS,
 } from "@407-tolls/core";
@@ -38,18 +34,14 @@ import { VehicleClassSelector } from "./vehicle-class-selector";
 import { TripFields } from "./trip-fields";
 import { CommuteFields } from "./commute-fields";
 import { TransponderField } from "./transponder-field";
-import { useLocalStorage } from "@/lib/use-local-storage";
-import { getSavedTripSelection, resolveTripInput } from "@/lib/build-trip-input";
-import { getSavedCommuteSelection, resolveCommuteInput } from "@/lib/build-commute-input";
-import { getSavedQuoteOptions } from "@/lib/quote-input";
-import type { Query } from "@/lib/types";
+import { resolveTripInput } from "@/lib/build-trip-input";
+import { resolveCommuteInput } from "@/lib/build-commute-input";
+import type { QuoteDraft } from "@/lib/quote-draft/draft";
 
 const WEEKEND_TIME_OPTIONS = WEEKEND_SLOTS.map((slot) => ({
   value: slot,
   label: WEEKEND_SLOT_LABELS[slot],
 }));
-
-export type FormMode = "single" | "commute";
 
 export interface TripFormResult {
   result: TollResponse;
@@ -82,32 +74,30 @@ export interface CommuteFormResult {
 
 interface RouteFormProps {
   interchanges: Interchange[];
-  entryId: string;
-  exitId: string;
+  draft: QuoteDraft;
+  onDraftChange: (changes: Partial<QuoteDraft>) => void;
+  onSwap: () => void;
   onEntryChange: (id: string) => void;
   onExitChange: (id: string) => void;
   onTollResult: (args: TripFormResult | null, error?: string) => void;
   onCommuteResult: (args: CommuteFormResult | null, error?: string) => void;
-  mode: FormMode;
-  onModeChange: (mode: FormMode) => void;
+  onModeChange: (mode: QuoteDraft["mode"]) => void;
   rateYear: RateYear;
   upcomingRateChange?: UpcomingRateChange;
-  initialQuery: Query;
 }
 
 export function RouteForm({
   interchanges,
-  entryId,
-  exitId,
+  draft,
+  onDraftChange,
+  onSwap,
   onEntryChange,
   onExitChange,
   onTollResult,
   onCommuteResult,
-  mode,
   onModeChange,
   rateYear,
   upcomingRateChange,
-  initialQuery,
 }: RouteFormProps) {
   const interchangeOptions = useMemo(
     () =>
@@ -140,46 +130,13 @@ export function RouteForm({
     value: slot,
     label: getWeekdaySlotLabel(slot, rateYear),
   }));
-  const [initial] = useState(() => ({
-    currentSlot: resolveTimeSlot(new Date()),
-    options: getSavedQuoteOptions(initialQuery),
-    trip: initialQuery.day !== undefined || initialQuery.slot !== undefined
-      ? getSavedTripSelection(initialQuery, rateYear) : undefined,
-    commute: getSavedCommuteSelection(initialQuery, rateYear),
-  }));
-  const { currentSlot, options, trip, commute } = initial;
-
-  const [vehicleClassId, setVehicleClassId] = useLocalStorage<VehicleClassId>(
-    "407-vehicle-class",
-    "light",
-    options.vehicleClassId,
-  );
-  const [vehicleTransponder, setVehicleTransponder] = useLocalStorage(
-    "407-transponder", true, options.vehicleClassId !== "motorcycle" ? options.hasTransponder : undefined,
-  );
-  const [motorcycleAccount, setMotorcycleAccount] = useLocalStorage(
-    "407-motorcycle-account-with-transponder", false,
-    options.vehicleClassId === "motorcycle" && mode === "commute" ? options.hasTransponder : undefined,
-  );
+  const {
+    entryId, exitId, mode, vehicleClassId, vehicleTransponder, motorcycleAccount,
+    dayType, weekdaySlot, weekendSlot, tripType, commuteDays,
+    goWeekdaySlot, returnWeekdaySlot, goWeekendSlot, returnWeekendSlot,
+  } = draft;
   const isMotorcycle = vehicleClassId === "motorcycle";
   const hasTransponder = isMotorcycle ? mode === "commute" && motorcycleAccount : vehicleTransponder;
-  const [dayType, setDayType] = useState<DayType>(trip?.dayType ?? currentSlot.dayType);
-  const [weekdaySlot, setWeekdaySlot] = useState<WeekdaySlot | "">(
-    trip?.dayType === "weekday" ? (trip.timeSlot?.dayType === "weekday" ? trip.timeSlot.slot : "")
-      : currentSlot.dayType === "weekday" ? currentSlot.slot : "7am",
-  );
-  const [weekendSlot, setWeekendSlot] = useState<WeekendSlot | "">(
-    trip?.dayType === "weekend_or_holiday" ? (trip.timeSlot?.dayType === "weekend_or_holiday" ? trip.timeSlot.slot : "")
-      : currentSlot.dayType === "weekend_or_holiday" ? currentSlot.slot : "10am",
-  );
-
-  const [tripType, setTripType] = useState<TripType>(commute.tripType);
-  const [commuteDays, setCommuteDays] = useState(commute.days);
-  const [goWeekdaySlot, setGoWeekdaySlot] = useState(commute.departure);
-  const [returnWeekdaySlot, setReturnWeekdaySlot] = useState(commute.returnSlot);
-  const [goWeekendSlot, setGoWeekendSlot] = useState(commute.weekendDeparture);
-  const [returnWeekendSlot, setReturnWeekendSlot] = useState(commute.weekendReturn);
-
   const [error, setError] = useState<string | null>(null);
 
   const isRoundTrip = tripType === "round_trip";
@@ -290,7 +247,7 @@ export function RouteForm({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <RadioGroup
               value={mode}
-              onChange={(v) => onModeChange(v as FormMode)}
+              onChange={(v) => onModeChange(v as QuoteDraft["mode"])}
               options={[
                 { value: "single", label: "Trip" },
                 { value: "commute", label: "Commute" },
@@ -299,7 +256,7 @@ export function RouteForm({
             {mode === "commute" && (
               <RadioGroup
                 value={tripType}
-                onChange={(v) => setTripType(v as TripType)}
+                onChange={(v) => onDraftChange({ tripType: v as TripType })}
                 options={[
                   {
                     value: "round_trip",
@@ -327,7 +284,7 @@ export function RouteForm({
             )}
           </div>
 
-          <VehicleClassSelector value={vehicleClassId} onChange={setVehicleClassId} />
+          <VehicleClassSelector value={vehicleClassId} onChange={(vehicleClassId) => onDraftChange({ vehicleClassId })} />
 
           <div className="relative">
             <div className="rounded-xl border border-slate-200">
@@ -358,10 +315,7 @@ export function RouteForm({
 
             <button
               type="button"
-              onClick={() => {
-                onEntryChange(exitId);
-                onExitChange(entryId);
-              }}
+              onClick={onSwap}
               aria-label="Swap entry and exit"
               className="
                 absolute right-3 top-1/2 -translate-y-1/2
@@ -395,9 +349,9 @@ export function RouteForm({
               weekendSlot={weekendSlot}
               weekdayOptions={weekdayTimeOptions}
               weekendOptions={WEEKEND_TIME_OPTIONS}
-              onDayTypeChange={setDayType}
-              onWeekdaySlotChange={setWeekdaySlot}
-              onWeekendSlotChange={setWeekendSlot}
+              onDayTypeChange={(dayType) => onDraftChange({ dayType })}
+              onWeekdaySlotChange={(weekdaySlot) => onDraftChange({ weekdaySlot })}
+              onWeekendSlotChange={(weekendSlot) => onDraftChange({ weekendSlot })}
             />
           ) : (
             <CommuteFields
@@ -409,11 +363,11 @@ export function RouteForm({
               returnWeekendSlot={returnWeekendSlot}
               weekdayOptions={weekdayTimeOptions}
               weekendOptions={WEEKEND_TIME_OPTIONS}
-              onCommuteDaysChange={setCommuteDays}
-              onGoWeekdaySlotChange={setGoWeekdaySlot}
-              onReturnWeekdaySlotChange={setReturnWeekdaySlot}
-              onGoWeekendSlotChange={setGoWeekendSlot}
-              onReturnWeekendSlotChange={setReturnWeekendSlot}
+              onCommuteDaysChange={(commuteDays) => onDraftChange({ commuteDays })}
+              onGoWeekdaySlotChange={(goWeekdaySlot) => onDraftChange({ goWeekdaySlot })}
+              onReturnWeekdaySlotChange={(returnWeekdaySlot) => onDraftChange({ returnWeekdaySlot })}
+              onGoWeekendSlotChange={(goWeekendSlot) => onDraftChange({ goWeekendSlot })}
+              onReturnWeekendSlotChange={(returnWeekendSlot) => onDraftChange({ returnWeekendSlot })}
             />
           )}
 
@@ -423,7 +377,7 @@ export function RouteForm({
                 vehicleClass={vehicleClass}
                 commute={mode === "commute"}
                 checked={hasTransponder}
-                onChange={isMotorcycle ? setMotorcycleAccount : setVehicleTransponder}
+                onChange={(checked) => onDraftChange(isMotorcycle ? { motorcycleAccount: checked } : { vehicleTransponder: checked })}
               />
             </div>
           )}
