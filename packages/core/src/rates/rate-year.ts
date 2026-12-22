@@ -1,4 +1,4 @@
-import type { RateYear, VehicleClassId, VehicleRates, WeekdaySlot } from "../types";
+import type { RateYear, UpcomingRateChange, VehicleClassId, VehicleRates, WeekdaySlot } from "../types";
 import { vehicleRates2026 } from "./vehicles/2026";
 import { vehicleRates2027 } from "./vehicles/2027";
 
@@ -9,6 +9,7 @@ interface RateSchedule {
   effectiveAt: number;
   weekdayWindows: readonly WeekdayWindow[];
   vehicles: Readonly<Record<VehicleClassId, VehicleRates>>;
+  transponderLease: { monthlyCents: number; annualCents: number };
 }
 
 const morning = [
@@ -32,12 +33,14 @@ const schedulesByYear: { [Year in RateYear]: RateSchedule & { year: Year } } = {
     effectiveAt: Date.parse("2026-01-01T00:00:00-05:00"),
     weekdayWindows: [...morning, ...afternoonAndEvening],
     vehicles: vehicleRates2026,
+    transponderLease: { monthlyCents: 500, annualCents: 3150 },
   },
   2027: {
     year: 2027,
     effectiveAt: Date.parse("2027-01-01T00:00:00-05:00"),
     weekdayWindows: [...morning, [750, "1230pm"], ...afternoonAndEvening],
     vehicles: vehicleRates2027,
+    transponderLease: { monthlyCents: 510, annualCents: 3250 },
   },
 };
 
@@ -69,6 +72,13 @@ export function getRateNotice(timestamp = Date.now()) {
   // December 1 at the highway falls in Eastern Standard Time.
   const startsAt = Date.parse(`${schedule.year - 1}-12-01T00:00:00-05:00`);
   return { schedule, startsAt, visible: timestamp >= startsAt };
+}
+
+export function getUpcomingRateChange(timestamp = Date.now()): UpcomingRateChange | undefined {
+  const notice = getRateNotice(timestamp);
+  if (!notice?.visible) return undefined;
+  const { year, effectiveAt } = notice.schedule;
+  return { year, effectiveAt };
 }
 
 /** Calendar year at the highway, independent of the visitor’s time zone. */

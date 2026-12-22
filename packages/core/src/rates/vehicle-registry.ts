@@ -19,6 +19,7 @@ const vehicleMetadata = {
     name: "Motorcycle",
     description: "Two or three-wheeled motor vehicles.",
     hasTransponderOption: false,
+    requiresTransponder: false,
   },
   light: {
     id: "light",
@@ -26,6 +27,7 @@ const vehicleMetadata = {
     name: "Light Vehicle",
     description: "Cars, vans, SUVs, small pick-up trucks (under 5,000 kg).",
     hasTransponderOption: true,
+    requiresTransponder: false,
   },
   medium: {
     id: "medium",
@@ -33,6 +35,7 @@ const vehicleMetadata = {
     name: "Medium Vehicle",
     description: "Sprinter vans, large pick-up trucks and SUVs, trucks and vans towing a trailer (under 5,000 kg).",
     hasTransponderOption: true,
+    requiresTransponder: false,
   },
   heavy_single: {
     id: "heavy_single",
@@ -40,6 +43,7 @@ const vehicleMetadata = {
     name: "Heavy Single-Unit",
     description: "Buses, trucks, tractors (over 5,000 kg).",
     hasTransponderOption: true,
+    requiresTransponder: true,
   },
   heavy_multi: {
     id: "heavy_multi",
@@ -47,6 +51,7 @@ const vehicleMetadata = {
     name: "Heavy Multi-Unit",
     description: "Trucks and tractors with trailers (over 5,000 kg).",
     hasTransponderOption: true,
+    requiresTransponder: true,
   },
 } satisfies Record<VehicleClassId, Omit<VehicleClass, keyof VehicleRates>>;
 

@@ -130,6 +130,7 @@ export interface VehicleClass extends VehicleRates {
   name: string;
   description: string;
   hasTransponderOption: boolean;
+  requiresTransponder: boolean;
 }
 
 export const TollInputSchema = z.object({
@@ -161,6 +162,40 @@ export type ZoneTollDetail = z.infer<typeof ZoneTollDetailSchema>;
 
 export const RateYearSchema = z.union([z.literal(2026), z.literal(2027)]);
 export type RateYear = z.infer<typeof RateYearSchema>;
+
+export interface UpcomingRateChange {
+  year: RateYear;
+  effectiveAt: number;
+}
+
+export interface RateComparison {
+  effectiveAt: number;
+  nextCents: number;
+  changeCents: number;
+}
+
+export interface WeekdayRateWindow {
+  slot: WeekdaySlot;
+  startMinute: number;
+  endMinute: number;
+}
+
+export type TripRateComparison = RateComparison | {
+  effectiveAt: number;
+  windows: (WeekdayRateWindow & Pick<RateComparison, "nextCents" | "changeCents">)[];
+};
+
+export interface CommuteRateComparisonChoices {
+  effectiveAt: number;
+  departureWindows: WeekdayRateWindow[];
+  returnWindows: WeekdayRateWindow[];
+  quotes: (Pick<RateComparison, "nextCents" | "changeCents"> & {
+    departure: WeekdaySlot;
+    returnSlot?: WeekdaySlot;
+  })[];
+}
+
+export type CommuteRateComparison = RateComparison | CommuteRateComparisonChoices;
 
 export const TollBreakdownSchema = z.object({
   rateYear: RateYearSchema,

@@ -9,8 +9,12 @@ export const WEEKEND_SLOT_LABELS: Readonly<Record<WeekendSlot, string>> = {
 };
 
 function formatMinute(minute: number): string {
-  const hour = Math.floor(minute / 60);
+  const hour = Math.floor((minute % 1440) / 60);
   return `${hour % 12 || 12}:${String(minute % 60).padStart(2, "0")}${hour < 12 ? "am" : "pm"}`;
+}
+
+export function formatTimeWindow(startMinute: number, endMinute: number): string {
+  return `${formatMinute(startMinute)} - ${formatMinute(endMinute)}`;
 }
 
 export function getWeekdaySlotLabel(slot: WeekdaySlot, rateYear: RateYear): string {
@@ -19,5 +23,5 @@ export function getWeekdaySlotLabel(slot: WeekdaySlot, rateYear: RateYear): stri
   if (index === -1) return slot;
   const [start] = weekdayWindows[index]!;
   const [end] = weekdayWindows[(index + 1) % weekdayWindows.length]!;
-  return `${formatMinute(start)} - ${formatMinute(end)}`;
+  return formatTimeWindow(start, end);
 }

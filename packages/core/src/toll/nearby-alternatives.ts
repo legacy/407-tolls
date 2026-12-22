@@ -127,7 +127,7 @@ export function computeNearbyComparison({
       const altRoute = buildAlternativeRoute({ originalRoute: route, interchange: ic, role });
       if (altRoute.direction !== route.direction) continue;
 
-      const altEstimate = computeCommuteEstimate({ route: altRoute, ...schedule });
+      const altEstimate = computeCommuteEstimate({ route: altRoute, ...schedule }, estimate.rateYear);
       const deltaMonthCents = altEstimate.perMonthCents - estimate.perMonthCents;
       if (deltaMonthCents >= 0) continue;
 

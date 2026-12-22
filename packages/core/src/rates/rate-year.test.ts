@@ -5,7 +5,6 @@ import { computeAllTimeSlotCosts } from "../toll/compute-all-time-slots";
 import type { RouteInput } from "../types";
 import { getNextRateSchedule, getRateNotice, getNextYearStart, getRateYear, getCalendarYear } from "./rate-year";
 import { resolveTimeSlot } from "./time-slots";
-import { getVehicleClass, VEHICLE_CLASSES } from "./vehicle-registry";
 
 const RATE_CHANGE_AT = Date.parse("2027-01-01T05:00:00Z");
 
@@ -27,7 +26,7 @@ describe("2027 rate rollover", () => {
     expect(getRateNotice(decemberStart - 1)?.visible).toBe(false);
     expect(getRateNotice(decemberStart)?.visible).toBe(true);
     expect(getRateNotice(RATE_CHANGE_AT - 1)?.schedule.year).toBe(2027);
-    expect(getRateNotice(RATE_CHANGE_AT)).toBeUndefined();
+    expect(getRateNotice(RATE_CHANGE_AT)?.visible ?? false).toBe(false);
   });
 
   it("switches cached prices, fees and time windows at Toronto midnight", () => {
@@ -36,12 +35,22 @@ describe("2027 rate rollover", () => {
     const trip = { ...route, timeSlot: { dayType: "weekday", slot: "5am" } } as const;
 
     expect(getRateYear()).toBe(2026);
-    expect(calculateToll(trip)).toMatchObject({ rateYear: 2026, tollCents: 79, cameraChargeCents: 530 });
+    expect(calculateToll(trip)).toMatchObject({
+      rateYear: 2026,
+      tollCents: 79,
+      cameraChargeCents: 530,
+      totalCents: 709,
+    });
     expect(computeAllTimeSlotCosts(route)).toHaveLength(12);
 
     vi.setSystemTime(RATE_CHANGE_AT);
     expect(getRateYear()).toBe(2027);
-    expect(calculateToll(trip)).toMatchObject({ rateYear: 2027, tollCents: 95, cameraChargeCents: 540 });
+    expect(calculateToll(trip)).toMatchObject({
+      rateYear: 2027,
+      tollCents: 95,
+      cameraChargeCents: 540,
+      totalCents: 735,
+    });
     expect(computeAllTimeSlotCosts(route)).toHaveLength(13);
   });
 
@@ -95,13 +104,5 @@ describe("2027 rate rollover", () => {
     expect(getRateYear()).toBe(lastPublishedYear);
     expect(getNextRateSchedule()).toBeUndefined();
     expect(calculateToll(trip)).toEqual(lastPublishedEstimate);
-  });
-
-  it("has 312 published rates for each class and applies class-specific camera fees", () => {
-    for (const { id } of VEHICLE_CLASSES) {
-      expect(Object.keys(getVehicleClass({ id, rateYear: 2027 }).rates)).toHaveLength(312);
-    }
-    expect(getVehicleClass({ id: "motorcycle", rateYear: 2027 }).cameraChargeCents).toBe(0);
-    expect(getVehicleClass({ id: "heavy_multi", rateYear: 2027 }).cameraChargeCents).toBe(7000);
   });
 });

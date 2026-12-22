@@ -1,13 +1,20 @@
-import type { ResolvedTimeSlot, WeekendSlot } from "../types";
+import type { RateYear, ResolvedTimeSlot, WeekendSlot } from "../types";
 import { getDayType } from "./holidays";
 import { getRateSchedule, getRateYear, TOLL_TIME_ZONE } from "./rate-year";
 
-const WEEKEND_BOUNDARIES: ReadonlyArray<readonly [minutesAfterMidnight: number, slot: WeekendSlot]> = [
+export const WEEKEND_BOUNDARIES: ReadonlyArray<
+  readonly [minutesAfterMidnight: number, slot: WeekendSlot]
+> = [
   [8 * 60 + 30, "830am"],
   [10 * 60, "10am"],
   [19 * 60, "7pm"],
   [21 * 60, "9pm"],
 ];
+
+export function isAvailableSlot(timeSlot: ResolvedTimeSlot, rateYear: RateYear): boolean {
+  return timeSlot.dayType === "weekend_or_holiday" ||
+    getRateSchedule(rateYear).weekdayWindows.some(([, slot]) => slot === timeSlot.slot);
+}
 
 /**
  * Binary search: find the rightmost boundary whose minute value <= input.

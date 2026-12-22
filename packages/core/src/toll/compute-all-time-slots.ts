@@ -7,8 +7,7 @@ import { getAllBreakdowns } from "./toll-cache";
  * Get toll cost for every time slot for the active rate schedule.
  * Reads from the shared cache, same source as calculateToll.
  */
-export function computeAllTimeSlotCosts(input: RouteInput): TimeSlotCost[] {
-  const rateYear = getRateYear();
+export function computeAllTimeSlotCosts(input: RouteInput, rateYear = getRateYear()): TimeSlotCost[] {
   const breakdowns = getAllBreakdowns(input, rateYear);
 
   return breakdowns.map((b) => ({
