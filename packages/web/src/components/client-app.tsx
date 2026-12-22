@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import { calculateQuote } from "@/lib/calculator/calculate-quote";
 import { useQuoteDraft } from "@/lib/quote-draft/use-quote-draft";
 import type { QuoteDraft } from "@/lib/quote-draft/draft";
 import type {
@@ -11,7 +12,7 @@ import type {
   UpcomingRateChange,
 } from "@407-tolls/core";
 import { CalculatorMap } from "./map/calculator-map";
-import { RouteForm, type CommuteFormResult, type TripFormResult } from "./form/route-form";
+import { RouteForm } from "./form/route-form";
 import { TollBreakdownView } from "./results/toll-breakdown";
 import { TimeChart } from "./results/time-chart";
 import { CommuteBreakdown } from "./results/commute-breakdown";
@@ -32,30 +33,15 @@ export function ClientApp({
   upcomingRateChange?: UpcomingRateChange;
 }) {
   const searchParams = useSearchParams();
-  const { draft, updateDraft } = useQuoteDraft(searchParams.toString(), rateYear);
+  const { draft, restored, updateDraft } = useQuoteDraft(searchParams.toString(), rateYear);
   const { entryId, exitId, mode } = draft;
   const [activeField, setActiveField] = useState<"entry" | "exit">("entry");
-  const [tollResult, setTollResult] = useState<TripFormResult | null>(null);
-  const [commuteResult, setCommuteResult] = useState<CommuteFormResult | null>(null);
-  const [selectedRoute, setSelectedRoute] = useState<{
-    entryId: string;
-    exitId: string;
-  } | null>(null);
-  const [routeError, setRouteError] = useState<string | null>(null);
-
-  const handleTollResult = useCallback((args: TripFormResult | null, error?: string) => {
-    setRouteError(error ?? null);
-    setTollResult(args);
-    if (args) setCommuteResult(null);
-    setSelectedRoute(args ? { entryId: args.entryId, exitId: args.exitId } : null);
-  }, []);
-
-  const handleCommuteResult = useCallback((args: CommuteFormResult | null, error?: string) => {
-    setRouteError(error ?? null);
-    setCommuteResult(args);
-    if (args) setTollResult(null);
-    setSelectedRoute(args ? { entryId: args.entryId, exitId: args.exitId } : null);
-  }, []);
+  const quote = useMemo(
+    () => restored ? calculateQuote(draft, rateYear, interchanges, upcomingRateChange) : null,
+    [draft, restored, rateYear, interchanges, upcomingRateChange],
+  );
+  const selectedRoute = quote?.kind === "trip" || quote?.kind === "commute" ? quote.selection : null;
+  const routeError = quote?.kind === "invalid" ? quote.message : undefined;
 
   const handleInterchangeClick = useCallback(
     (interchangeId: string) => {
@@ -86,8 +72,6 @@ export function ClientApp({
   function handleModeChange(newMode: QuoteDraft["mode"]) {
     if (newMode === mode) return;
     updateDraft({ mode: newMode });
-    setTollResult(null);
-    setCommuteResult(null);
   }
 
   return (
@@ -114,50 +98,47 @@ export function ClientApp({
             onExitChange={(id) => { updateDraft({ exitId: id }); setActiveField("entry"); }}
             onSwap={() => { updateDraft({ entryId: exitId, exitId: entryId }); setActiveField("entry"); }}
             onModeChange={handleModeChange}
-            onTollResult={handleTollResult}
-            onCommuteResult={handleCommuteResult}
             rateYear={rateYear}
-            upcomingRateChange={upcomingRateChange}
+            routeError={routeError}
+            calculationError={quote?.kind === "error" ? quote.message : undefined}
           />
         </div>
         <div className="lg:col-span-3 space-y-6">
-          {mode === "single" && tollResult ? (
+          {quote?.kind === "trip" ? (
             <>
               <TollBreakdownView
-                breakdown={tollResult.result}
-                rateComparison={tollResult.rateComparison}
-                entryId={tollResult.entryId}
-                exitId={tollResult.exitId}
-                vehicleClassId={tollResult.vehicleClassId}
-                hasTransponder={tollResult.hasTransponder}
+                breakdown={quote.result}
+                rateComparison={quote.rateComparison}
+                {...quote.selection}
+                vehicleClassId={quote.vehicleClassId}
+                hasTransponder={quote.hasTransponder}
               />
-              {tollResult.result.byTimeSlot.length > 0 && (
+              {quote.result.byTimeSlot.length > 0 && (
                 <TimeChart
-                  data={tollResult.result.byTimeSlot}
-                  currentSlot={tollResult.result.timeSlot.slot}
-                  currentDayType={tollResult.result.timeSlot.dayType}
+                  data={quote.result.byTimeSlot}
+                  currentSlot={quote.result.timeSlot.slot}
+                  currentDayType={quote.result.timeSlot.dayType}
                 />
               )}
             </>
-          ) : mode === "commute" && commuteResult ? (
+          ) : quote?.kind === "commute" ? (
             <>
               <CommuteBreakdown
-                estimate={commuteResult.estimate}
-                rateComparison={commuteResult.rateComparison}
-                entryName={commuteResult.entryName}
-                exitName={commuteResult.exitName}
-                vehicleClassId={commuteResult.vehicleClassId}
-                tripType={commuteResult.tripType}
-                commuteDays={commuteResult.commuteDays}
-                hasTransponder={commuteResult.hasTransponder}
-                entryId={commuteResult.entryId}
-                exitId={commuteResult.exitId}
-                shareParams={commuteResult.shareParams}
+                estimate={quote.estimate}
+                rateComparison={quote.rateComparison}
+                entryName={quote.entryName}
+                exitName={quote.exitName}
+                vehicleClassId={quote.vehicleClassId}
+                tripType={quote.tripType}
+                commuteDays={quote.commuteDays}
+                hasTransponder={quote.hasTransponder}
+                {...quote.selection}
+                shareParams={quote.shareParams}
               />
               <NearbyComparisonView
-                comparison={commuteResult.nearby}
-                entryName={commuteResult.entryName}
-                exitName={commuteResult.exitName}
+                comparison={quote.nearby}
+                entryName={quote.entryName}
+                exitName={quote.exitName}
                 onAlternativeClick={(role, id) => updateDraft(role === "entry" ? { entryId: id } : { exitId: id })}
               />
             </>

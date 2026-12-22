@@ -22,7 +22,7 @@ export function SearchableSelect<T extends SearchableSelectOption>({
   placeholder?: string;
   renderOption?: (option: T) => ReactNode;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const justSelectedRef = useRef(false);
 
@@ -38,7 +38,7 @@ export function SearchableSelect<T extends SearchableSelectOption>({
     (o: T | null) => {
       if (!o) return;
       onChange(o.id);
-      setQuery("");
+      setQuery(null);
       justSelectedRef.current = true;
       setTimeout(() => {
         inputRef.current?.blur();
@@ -57,11 +57,12 @@ export function SearchableSelect<T extends SearchableSelectOption>({
   }, []);
 
   return (
-    <Combobox value={selected} onChange={handleSelect} onClose={() => setQuery("")} immediate>
+    <Combobox value={selected} onChange={handleSelect} onClose={() => setQuery(null)} immediate>
       <div className="relative">
         <ComboboxInput
           ref={inputRef}
           className="block w-full cursor-pointer appearance-none bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+          value={query ?? selected?.label ?? ""}
           displayValue={(o: T | null) => o?.label ?? ""}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={handleFocus}

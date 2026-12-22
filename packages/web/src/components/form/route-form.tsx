@@ -1,26 +1,12 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useMemo } from "react";
 import type {
-  TollResponse,
-  CommuteEstimate,
-  NearbyComparison,
-  DayOfWeek,
   Interchange,
-  TripRateComparison,
-  CommuteRateComparison,
   RateYear,
   TripType,
-  UpcomingRateChange,
-  VehicleClassId,
 } from "@407-tolls/core";
 import {
-  calculateToll,
-  computeAllTimeSlotCosts,
-  computeCommuteEstimate,
-  computeCommuteRateComparison,
-  computeNearbyComparison,
-  computeTripRateComparison,
   getVehicleClass,
   getWeekdaySlotLabel,
   getWeekdaySlots,
@@ -34,43 +20,12 @@ import { VehicleClassSelector } from "./vehicle-class-selector";
 import { TripFields } from "./trip-fields";
 import { CommuteFields } from "./commute-fields";
 import { TransponderField } from "./transponder-field";
-import { resolveTripInput } from "@/lib/build-trip-input";
-import { resolveCommuteInput } from "@/lib/build-commute-input";
-import type { QuoteDraft } from "@/lib/quote-draft/draft";
+import { getDraftTransponder, type QuoteDraft } from "@/lib/quote-draft/draft";
 
 const WEEKEND_TIME_OPTIONS = WEEKEND_SLOTS.map((slot) => ({
   value: slot,
   label: WEEKEND_SLOT_LABELS[slot],
 }));
-
-export interface TripFormResult {
-  result: TollResponse;
-  rateComparison?: TripRateComparison;
-  entryId: string;
-  exitId: string;
-  vehicleClassId: VehicleClassId;
-  hasTransponder: boolean;
-}
-
-export interface CommuteFormResult {
-  estimate: CommuteEstimate;
-  rateComparison?: CommuteRateComparison;
-  nearby: NearbyComparison;
-  entryId: string;
-  exitId: string;
-  entryName: string;
-  exitName: string;
-  vehicleClassId: VehicleClassId;
-  tripType: TripType;
-  commuteDays: DayOfWeek[];
-  hasTransponder: boolean;
-  shareParams: {
-    goSlot: string;
-    returnSlot?: string;
-    weekendGoSlot: string;
-    weekendReturnSlot?: string;
-  };
-}
 
 interface RouteFormProps {
   interchanges: Interchange[];
@@ -79,11 +34,10 @@ interface RouteFormProps {
   onSwap: () => void;
   onEntryChange: (id: string) => void;
   onExitChange: (id: string) => void;
-  onTollResult: (args: TripFormResult | null, error?: string) => void;
-  onCommuteResult: (args: CommuteFormResult | null, error?: string) => void;
   onModeChange: (mode: QuoteDraft["mode"]) => void;
   rateYear: RateYear;
-  upcomingRateChange?: UpcomingRateChange;
+  routeError?: string;
+  calculationError?: string;
 }
 
 export function RouteForm({
@@ -93,11 +47,10 @@ export function RouteForm({
   onSwap,
   onEntryChange,
   onExitChange,
-  onTollResult,
-  onCommuteResult,
   onModeChange,
   rateYear,
-  upcomingRateChange,
+  routeError,
+  calculationError,
 }: RouteFormProps) {
   const interchangeOptions = useMemo(
     () =>
@@ -131,114 +84,19 @@ export function RouteForm({
     label: getWeekdaySlotLabel(slot, rateYear),
   }));
   const {
-    entryId, exitId, mode, vehicleClassId, vehicleTransponder, motorcycleAccount,
+    entryId, exitId, mode, vehicleClassId,
     dayType, weekdaySlot, weekendSlot, tripType, commuteDays,
     goWeekdaySlot, returnWeekdaySlot, goWeekendSlot, returnWeekendSlot,
   } = draft;
   const isMotorcycle = vehicleClassId === "motorcycle";
-  const hasTransponder = isMotorcycle ? mode === "commute" && motorcycleAccount : vehicleTransponder;
-  const [error, setError] = useState<string | null>(null);
+  const hasTransponder = getDraftTransponder(draft);
 
   const isRoundTrip = tripType === "round_trip";
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear });
 
-  const quote = useMemo(() => {
-    if (!entryId || !exitId) return null;
-
-    const options = { vehicleClass: vehicleClassId, transponder: String(hasTransponder) };
-    if (mode === "commute") {
-      const input = resolveCommuteInput(entryId, exitId, {
-        ...options,
-        tripType,
-        days: commuteDays.join(","),
-        departure: goWeekdaySlot,
-        return: returnWeekdaySlot,
-        weekendDeparture: goWeekendSlot,
-        weekendReturn: returnWeekendSlot,
-      }, rateYear);
-      return { mode, input } as const;
-    }
-    const input = resolveTripInput(entryId, exitId, {
-      ...options,
-      day: dayType === "weekday" ? "weekday" : "weekend",
-      slot: dayType === "weekday" ? weekdaySlot : weekendSlot,
-    }, rateYear);
-    return { mode, input } as const;
-  }, [
-    entryId, exitId, vehicleClassId, hasTransponder, mode, rateYear,
-    dayType, weekdaySlot, weekendSlot, tripType, commuteDays,
-    goWeekdaySlot, returnWeekdaySlot, goWeekendSlot, returnWeekendSlot,
-  ]);
-
-  const routeError = quote && !quote.input.ok ? quote.input.error : null;
   const needsTime = mode === "single"
     ? (dayType === "weekday" ? weekdaySlot : weekendSlot) === ""
     : !goWeekdaySlot || !goWeekendSlot || (isRoundTrip && (!returnWeekdaySlot || !returnWeekendSlot));
-
-  useEffect(() => {
-    setError(null);
-    if (!quote || !quote.input.ok) {
-      const message = quote?.input.error;
-      onTollResult(null, message);
-      onCommuteResult(null, message);
-      return;
-    }
-
-    try {
-      if (quote.mode === "commute") {
-        const { input } = quote;
-        const { route, schedule, rateYear } = input;
-        const estimate = computeCommuteEstimate(input.commuteInput, rateYear);
-        const nearby = computeNearbyComparison({
-          entryInterchange: input.entry,
-          exitInterchange: input.exit,
-          interchanges,
-          route,
-          estimate,
-          schedule,
-        });
-        onCommuteResult({
-          estimate,
-          rateComparison: computeCommuteRateComparison(input.commuteInput, estimate, upcomingRateChange),
-          nearby,
-          entryId: input.entryId,
-          exitId: input.exitId,
-          entryName: input.entry.name,
-          exitName: input.exit.name,
-          vehicleClassId: route.vehicleClassId,
-          hasTransponder: route.hasTransponder,
-          tripType: schedule.tripType,
-          commuteDays: schedule.commuteDays,
-          shareParams: {
-            goSlot: schedule.goTimeSlot.slot,
-            weekendGoSlot: schedule.weekendGoTimeSlot.slot,
-            ...(schedule.tripType === "round_trip" && {
-              returnSlot: schedule.returnTimeSlot.slot,
-              weekendReturnSlot: schedule.weekendReturnTimeSlot.slot,
-            }),
-          },
-        });
-      } else {
-        const { input } = quote;
-        const { route, timeSlot, rateYear } = input;
-        const tollInput = { ...route, timeSlot };
-        const result = calculateToll(tollInput, rateYear);
-        const byTimeSlot = computeAllTimeSlotCosts(route, rateYear);
-        onTollResult({
-          result: { ...result, byTimeSlot },
-          rateComparison: computeTripRateComparison(tollInput, result, upcomingRateChange),
-          entryId: input.entryId,
-          exitId: input.exitId,
-          vehicleClassId: route.vehicleClassId,
-          hasTransponder: route.hasTransponder,
-        });
-      }
-    } catch (err) {
-      onTollResult(null);
-      onCommuteResult(null);
-      setError(err instanceof Error ? err.message : "Something went wrong");
-    }
-  }, [quote, interchanges, onTollResult, onCommuteResult, upcomingRateChange]);
 
   return (
     <Card>
@@ -384,8 +242,8 @@ export function RouteForm({
 
           {routeError && !needsTime && <p className="text-center text-xs text-amber-700">{routeError}</p>}
 
-          {error && (
-            <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+          {calculationError && (
+            <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{calculationError}</div>
           )}
         </div>
       </CardBody>

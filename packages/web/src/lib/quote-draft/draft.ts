@@ -45,6 +45,12 @@ export const quoteDraftSchema = quotePreferencesSchema.extend({
 export type QuotePreferences = z.infer<typeof quotePreferencesSchema>;
 export type QuoteDraft = z.infer<typeof quoteDraftSchema>;
 
+export function getDraftTransponder(draft: QuoteDraft): boolean {
+  return draft.vehicleClassId === "motorcycle"
+    ? draft.mode === "commute" && draft.motorcycleAccount
+    : draft.vehicleTransponder;
+}
+
 export function getLinkedPreferences(search: string): Partial<QuotePreferences> {
   const params = new URLSearchParams(search);
   const query = searchParamsToQuery(params);

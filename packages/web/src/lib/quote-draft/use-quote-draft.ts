@@ -7,7 +7,10 @@ import { readDraftFromHistory, saveDraftToHistory } from "./history";
 import { defaultQuotePreferences, readQuotePreferences, saveQuotePreferences } from "./preferences";
 
 export function useQuoteDraft(search: string, rateYear: RateYear) {
-  const [draft, setDraft] = useState(() => createQuoteDraft(search, rateYear, defaultQuotePreferences));
+  const [{ draft, restored }, setSnapshot] = useState(() => ({
+    draft: createQuoteDraft(search, rateYear, defaultQuotePreferences),
+    restored: false,
+  }));
   const current = useRef(draft);
 
   useLayoutEffect(() => {
@@ -19,7 +22,7 @@ export function useQuoteDraft(search: string, rateYear: RateYear) {
         ? withAvailableTimeSlots(saved, rateYear)
         : createQuoteDraft(search, rateYear, readQuotePreferences());
       current.current = next;
-      setDraft(next);
+      setSnapshot({ draft: next, restored: true });
       if (!saved) {
         const { entryId, exitId, ...options } = getLinkedPreferences(search);
         saveQuotePreferences({ ...options, ...(entryId && { entryId }), ...(exitId && { exitId }) });
@@ -36,8 +39,8 @@ export function useQuoteDraft(search: string, rateYear: RateYear) {
     current.current = next;
     saveDraftToHistory(next, window.location.pathname + window.location.search);
     saveQuotePreferences(changes);
-    setDraft(next);
+    setSnapshot({ draft: next, restored: true });
   }, []);
 
-  return { draft, updateDraft };
+  return { draft, restored, updateDraft };
 }
