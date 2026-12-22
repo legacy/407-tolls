@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { computeCommuteEstimate, computeNearbyComparison } from "@407-tolls/core";
 import { interchanges } from "@/data";
 import { resolveCommuteInput } from "@/lib/build-commute-input";
-import { getRateCacheHeaders, pinnedRateCacheHeaders } from "@/lib/cache";
+import { rateResponseCacheHeaders } from "@/lib/cache";
 import { quoteRateYearQuery } from "@/lib/quote-api/rate-year";
 import { searchParamsToQuery } from "@/lib/quote-input";
 
@@ -30,8 +30,7 @@ export async function GET(req: Request) {
       estimate,
       schedule: commute.schedule,
     });
-    const headers = requestedYear.data === undefined ? getRateCacheHeaders(commute.rateYear) : pinnedRateCacheHeaders;
-    return NextResponse.json({ estimate, nearby }, { headers });
+    return NextResponse.json({ estimate, nearby }, { headers: rateResponseCacheHeaders });
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

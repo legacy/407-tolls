@@ -48,7 +48,7 @@ export function buildCommuteOgImageUrl(route: string, query: Query, rateYear: Ra
   return buildOgImageUrl("commute", route, query, rateYear);
 }
 
-export function OgDefault() {
+export function OgDefault(headers?: HeadersInit) {
   return new ImageResponse(
     <OgCard
       label="Toll Calculator"
@@ -75,7 +75,7 @@ export function OgDefault() {
       pills={[]}
       ctaText="Try it free →"
     />,
-    OG_SIZE,
+    { ...OG_SIZE, headers },
   );
 }
 

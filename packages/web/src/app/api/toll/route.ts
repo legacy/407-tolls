@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { calculateToll, computeAllTimeSlotCosts } from "@407-tolls/core";
 import { resolveTripInput } from "@/lib/build-trip-input";
-import { getRateCacheHeaders, pinnedRateCacheHeaders } from "@/lib/cache";
+import { rateResponseCacheHeaders } from "@/lib/cache";
 import { quoteRateYearQuery } from "@/lib/quote-api/rate-year";
 import { searchParamsToQuery } from "@/lib/quote-input";
 
@@ -22,8 +22,7 @@ export async function GET(req: Request) {
 
     const result = calculateToll({ ...trip.route, timeSlot: trip.timeSlot }, trip.rateYear);
     const byTimeSlot = computeAllTimeSlotCosts(trip.route, trip.rateYear);
-    const headers = requestedYear.data === undefined ? getRateCacheHeaders(trip.rateYear) : pinnedRateCacheHeaders;
-    return NextResponse.json({ ...result, byTimeSlot }, { headers });
+    return NextResponse.json({ ...result, byTimeSlot }, { headers: rateResponseCacheHeaders });
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

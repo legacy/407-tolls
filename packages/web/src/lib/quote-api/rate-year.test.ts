@@ -31,7 +31,7 @@ it.each([
     }, 2026),
     prices: { 2026: { perMonthCents: 76239 }, 2027: { perMonthCents: 90682 } },
   },
-])("pins the $name price and cache policy across rollover", async ({ name, getQuote, url, prices }) => {
+])("pins explicit $name prices and uses the same cache policy across rollover", async ({ name, getQuote, url, prices }) => {
   const incoming = new URL(url, origin);
   expect(incoming.searchParams.get("rateYear")).toBe("2026");
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -47,9 +47,7 @@ it.each([
       const body = await response.json();
       const year = requestedYear ?? activeYear;
       expect(name === "commute" ? body.estimate : body).toMatchObject({ rateYear: year, ...prices[year] });
-      expect(response.headers.get("Cache-Control")).toBe(
-        requestedYear === undefined && activeYear === 2026 ? "no-store" : cacheable,
-      );
+      expect(response.headers.get("Cache-Control")).toBe(cacheable);
     }
   }
 });

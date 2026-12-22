@@ -1,6 +1,6 @@
 import { searchParamsToQuery } from "@/lib/quote-input";
-import { pinnedRateCacheHeaders } from "@/lib/cache";
-import { publishedRateYearQuery } from "@/lib/quote-api/rate-year";
+import { rateResponseCacheHeaders } from "@/lib/cache";
+import { quoteRateYearQuery } from "@/lib/quote-api/rate-year";
 import { ImageResponse } from "next/og";
 import { calculateToll, getVehicleClass } from "@407-tolls/core";
 import { buildTripInput } from "@/lib/build-trip-input";
@@ -12,16 +12,16 @@ export const runtime = "nodejs";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const query = searchParamsToQuery(searchParams);
-  const rateYear = publishedRateYearQuery.safeParse(query.rateYear);
+  const rateYear = quoteRateYearQuery.safeParse(query.rateYear);
   if (!rateYear.success) {
-    return Response.json({ error: "Provide one published rateYear." }, { status: 400 });
+    return Response.json({ error: "Choose a published rate year." }, { status: 400 });
   }
 
   const routeParam = searchParams.get("route");
-  if (!routeParam) return OgDefault();
+  if (!routeParam) return OgDefault(rateResponseCacheHeaders);
 
   const trip = buildTripInput(routeParam, query, rateYear.data);
-  if (!trip || !trip.ok) return OgDefault();
+  if (!trip || !trip.ok) return OgDefault(rateResponseCacheHeaders);
 
   const result = calculateToll({
     ...trip.route,
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
 
   return new ImageResponse(
     <OgCard
-      rateYear={rateYear.data}
+      rateYear={trip.rateYear}
       label="Toll Estimate"
       entryName={truncate(trip.entry.name, OG_MAX_NAME_LENGTH)}
       exitName={truncate(trip.exit.name, OG_MAX_NAME_LENGTH)}
@@ -77,6 +77,6 @@ export async function GET(req: Request) {
       pills={[`${totalKm.toFixed(1)} km`, `${zoneCount} zones`, vehicleClass.name, formatTimeSlot(trip.timeSlot.slot)]}
       ctaText="Calculate your toll →"
     />,
-    { ...OG_SIZE, fonts, headers: pinnedRateCacheHeaders },
+    { ...OG_SIZE, fonts, headers: rateResponseCacheHeaders },
   );
 }

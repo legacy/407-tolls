@@ -1,6 +1,6 @@
 import { searchParamsToQuery } from "@/lib/quote-input";
-import { pinnedRateCacheHeaders } from "@/lib/cache";
-import { publishedRateYearQuery } from "@/lib/quote-api/rate-year";
+import { rateResponseCacheHeaders } from "@/lib/cache";
+import { quoteRateYearQuery } from "@/lib/quote-api/rate-year";
 import { ImageResponse } from "next/og";
 import { computeCommuteEstimate } from "@407-tolls/core";
 import { buildCommuteInput } from "@/lib/build-commute-input";
@@ -12,16 +12,16 @@ export const runtime = "nodejs";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const query = searchParamsToQuery(searchParams);
-  const rateYear = publishedRateYearQuery.safeParse(query.rateYear);
+  const rateYear = quoteRateYearQuery.safeParse(query.rateYear);
   if (!rateYear.success) {
-    return Response.json({ error: "Provide one published rateYear." }, { status: 400 });
+    return Response.json({ error: "Choose a published rate year." }, { status: 400 });
   }
 
   const routeParam = searchParams.get("route");
-  if (!routeParam) return OgDefault();
+  if (!routeParam) return OgDefault(rateResponseCacheHeaders);
 
   const resolved = buildCommuteInput(routeParam, query, rateYear.data);
-  if (!resolved || !resolved.ok) return OgDefault();
+  if (!resolved || !resolved.ok) return OgDefault(rateResponseCacheHeaders);
 
   const estimate = computeCommuteEstimate(resolved.commuteInput, resolved.rateYear);
 
@@ -44,7 +44,7 @@ export async function GET(req: Request) {
 
   return new ImageResponse(
     <OgCard
-      rateYear={rateYear.data}
+      rateYear={resolved.rateYear}
       label="Commute Cost"
       entryName={truncate(resolved.entry.name, OG_MAX_NAME_LENGTH)}
       exitName={truncate(resolved.exit.name, OG_MAX_NAME_LENGTH)}
@@ -97,6 +97,6 @@ export async function GET(req: Request) {
       ]}
       ctaText="Calculate your commute →"
     />,
-    { ...OG_SIZE, fonts, headers: pinnedRateCacheHeaders },
+    { ...OG_SIZE, fonts, headers: rateResponseCacheHeaders },
   );
 }
