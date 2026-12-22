@@ -222,65 +222,6 @@ export const TollResponseSchema = TollBreakdownSchema.extend({
 });
 export type TollResponse = z.infer<typeof TollResponseSchema>;
 
-export const DirectionsResultSchema = z.object({
-  toOnRampMinutes: z.number(),
-  highwayMinutes: z.number(),
-  fromOffRampMinutes: z.number(),
-});
-export type DirectionsResult = z.infer<typeof DirectionsResultSchema>;
-
-export interface DirectionsInput {
-  origin: LatLng;
-  onRamp: OnRamp;
-  offRamp: OnRamp;
-  destination: LatLng;
-}
-
-export type DirectionsProvider = (input: DirectionsInput) => Promise<DirectionsResult>;
-
-export const RouteOptionSchema = z.object({
-  onRamp: OnRampSchema,
-  offRamp: OnRampSchema,
-  toll: TollBreakdownSchema,
-  driveTimeMinutes: z.number(),
-  driveToOnRampMinutes: z.number(),
-  driveFromOffRampMinutes: z.number(),
-  highwayTimeMinutes: z.number(),
-});
-export type RouteOption = z.infer<typeof RouteOptionSchema>;
-
-export const CompareResultSchema = z.object({
-  routes: z.array(RouteOptionSchema),
-  defaultRoute: RouteOptionSchema,
-  bestSaving: z
-    .object({
-      savingsCents: z.number(),
-      extraMinutes: z.number(),
-      alternateOnRamp: z.string(),
-      alternateOffRamp: z.string(),
-      description: z.string(),
-    })
-    .nullable(),
-});
-export type CompareResult = z.infer<typeof CompareResultSchema>;
-
-export const CompareInputSchema = z.object({
-  vehicleClassId: VehicleClassIdSchema,
-  origin: LatLngSchema,
-  destination: LatLngSchema,
-  timeSlot: ResolvedTimeSlotSchema,
-  hasTransponder: z.boolean(),
-  maxRamps: z.number().int().min(1).max(10).optional(),
-});
-export type CompareInput = z.infer<typeof CompareInputSchema>;
-
-export interface CompareRoutesArgs {
-  input: CompareInput;
-  onRamps: readonly OnRamp[];
-  offRamps: readonly OnRamp[];
-  getDirections: DirectionsProvider;
-}
-
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export const DAY_NAMES: Record<DayOfWeek, string> = {
