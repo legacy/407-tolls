@@ -17,6 +17,7 @@ import { TollBreakdownView } from "./results/toll-breakdown";
 import { TimeChart } from "./results/time-chart";
 import { CommuteBreakdown } from "./results/commute-breakdown";
 import { NearbyComparisonView } from "./results/nearby-comparison";
+import { UpcomingRateNotice } from "./upcoming-rate-notice";
 import { Card } from "./ui/card";
 
 function focusSection(section: HTMLElement | null) {
@@ -51,6 +52,7 @@ export function ClientApp({
   );
   const routeError = quote?.kind === "invalid" ? quote.message : undefined;
   const rampIssue = quote?.kind === "invalid" ? quote.ramp : undefined;
+  const hasRateComparison = (quote?.kind === "trip" || quote?.kind === "commute") && quote.rateComparison !== undefined;
 
   const handleInterchangeClick = useCallback(
     (interchangeId: string) => {
@@ -84,109 +86,112 @@ export function ClientApp({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <section ref={formRegion} aria-label="Toll calculator" tabIndex={-1} className="scroll-mt-4 lg:col-span-2">
-          <RouteForm
-            interchanges={interchanges}
-            draft={draft}
-            onDraftChange={updateDraft}
-            onEntryChange={(id) => { updateDraft({ entryId: id }); setActiveField("exit"); }}
-            onExitChange={(id) => { updateDraft({ exitId: id }); setActiveField("entry"); }}
-            onSwap={() => { updateDraft({ entryId: exitId, exitId: entryId }); setActiveField("entry"); }}
-            onModeChange={handleModeChange}
-            onChooseOnMap={showMap ? () => focusSection(mapRegion.current) : undefined}
-            rateYear={rateYear}
-            routeError={routeError}
-            rampIssue={rampIssue}
-            calculationError={quote?.kind === "error" ? quote.message : undefined}
-          />
-        </section>
-        <div className="lg:col-span-3 space-y-6">
-          {quote?.kind === "trip" ? (
-            <>
-              <TollBreakdownView
-                breakdown={quote.result}
-                rateComparison={quote.rateComparison}
-                {...quote.selection}
-                vehicleClassId={quote.vehicleClassId}
-                hasTransponder={quote.hasTransponder}
-              />
-              <TimeChart data={quote.result.byTimeSlot} selected={quote.result.timeSlot} />
-            </>
-          ) : quote?.kind === "commute" ? (
-            <>
-              <CommuteBreakdown
-                estimate={quote.estimate}
-                rateComparison={quote.rateComparison}
-                entryName={quote.entryName}
-                exitName={quote.exitName}
-                vehicleClassId={quote.vehicleClassId}
-                tripType={quote.tripType}
-                commuteDays={quote.commuteDays}
-                hasTransponder={quote.hasTransponder}
-                {...quote.selection}
-                shareParams={quote.shareParams}
-              />
-              <NearbyComparisonView
-                comparison={quote.nearby}
-                entryName={quote.entryName}
-                exitName={quote.exitName}
-                onAlternativeClick={(role, id) => updateDraft(role === "entry" ? { entryId: id } : { exitId: id })}
-              />
-            </>
-          ) : (
-            <Card className="flex h-full items-center justify-center p-12">
-              <div className="text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-                  <svg
-                    className="h-6 w-6 text-slate-400"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                    />
-                  </svg>
+    <>
+      {upcomingRateChange && <UpcomingRateNotice schedule={upcomingRateChange} hasComparison={hasRateComparison} />}
+      <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+          <section ref={formRegion} aria-label="Toll calculator" tabIndex={-1} className="scroll-mt-4 lg:col-span-2">
+            <RouteForm
+              interchanges={interchanges}
+              draft={draft}
+              onDraftChange={updateDraft}
+              onEntryChange={(id) => { updateDraft({ entryId: id }); setActiveField("exit"); }}
+              onExitChange={(id) => { updateDraft({ exitId: id }); setActiveField("entry"); }}
+              onSwap={() => { updateDraft({ entryId: exitId, exitId: entryId }); setActiveField("entry"); }}
+              onModeChange={handleModeChange}
+              onChooseOnMap={showMap ? () => focusSection(mapRegion.current) : undefined}
+              rateYear={rateYear}
+              routeError={routeError}
+              rampIssue={rampIssue}
+              calculationError={quote?.kind === "error" ? quote.message : undefined}
+            />
+          </section>
+          <div className="lg:col-span-3 space-y-6">
+            {quote?.kind === "trip" ? (
+              <>
+                <TollBreakdownView
+                  breakdown={quote.result}
+                  rateComparison={quote.rateComparison}
+                  {...quote.selection}
+                  vehicleClassId={quote.vehicleClassId}
+                  hasTransponder={quote.hasTransponder}
+                />
+                <TimeChart data={quote.result.byTimeSlot} selected={quote.result.timeSlot} />
+              </>
+            ) : quote?.kind === "commute" ? (
+              <>
+                <CommuteBreakdown
+                  estimate={quote.estimate}
+                  rateComparison={quote.rateComparison}
+                  entryName={quote.entryName}
+                  exitName={quote.exitName}
+                  vehicleClassId={quote.vehicleClassId}
+                  tripType={quote.tripType}
+                  commuteDays={quote.commuteDays}
+                  hasTransponder={quote.hasTransponder}
+                  {...quote.selection}
+                  shareParams={quote.shareParams}
+                />
+                <NearbyComparisonView
+                  comparison={quote.nearby}
+                  entryName={quote.entryName}
+                  exitName={quote.exitName}
+                  onAlternativeClick={(role, id) => updateDraft(role === "entry" ? { entryId: id } : { exitId: id })}
+                />
+              </>
+            ) : (
+              <Card className="flex h-full items-center justify-center p-12">
+                <div className="text-center">
+                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
+                    <svg
+                      className="h-6 w-6 text-slate-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-sm font-medium text-slate-500">
+                    {routeError ? "Estimate unavailable" : "Select your route"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {rampIssue ? "Update the highlighted interchange to get an estimate." : routeError ?? "Pick entry and exit interchanges or click the map"}
+                  </p>
                 </div>
-                <p className="text-sm font-medium text-slate-500">
-                  {routeError ? "Estimate unavailable" : "Select your route"}
-                </p>
-                <p className="mt-1 text-xs text-slate-600">
-                  {rampIssue ? "Update the highlighted interchange to get an estimate." : routeError ?? "Pick entry and exit interchanges or click the map"}
-                </p>
-              </div>
-            </Card>
-          )}
-        </div>
-      </div>
-
-      {showMap && (
-        <section ref={mapRegion} aria-label="Route map" tabIndex={-1} className="scroll-mt-4 lg:order-first">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 lg:hidden">
-            <h2 className="text-sm font-semibold text-slate-900">Route map</h2>
-            <button
-              type="button"
-              className="inline-flex min-h-11 cursor-pointer items-center rounded text-sm font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              onClick={() => focusSection(formRegion.current)}
-            >
-              Back to calculator
-            </button>
+              </Card>
+            )}
           </div>
-          <CalculatorMap
-            calculatorReady={restored}
-            interchanges={interchanges}
-            selectedRoute={selectedRoute}
-            onInterchangeClick={handleInterchangeClick}
-            entryId={entryId}
-            exitId={exitId}
-          />
-        </section>
-      )}
-    </div>
+        </div>
+
+        {showMap && (
+          <section ref={mapRegion} aria-label="Route map" tabIndex={-1} className="scroll-mt-4 lg:order-first">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 lg:hidden">
+              <h2 className="text-sm font-semibold text-slate-900">Route map</h2>
+              <button
+                type="button"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded text-sm font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                onClick={() => focusSection(formRegion.current)}
+              >
+                Back to calculator
+              </button>
+            </div>
+            <CalculatorMap
+              calculatorReady={restored}
+              interchanges={interchanges}
+              selectedRoute={selectedRoute}
+              onInterchangeClick={handleInterchangeClick}
+              entryId={entryId}
+              exitId={exitId}
+            />
+          </section>
+        )}
+      </div>
+    </>
   );
 }
