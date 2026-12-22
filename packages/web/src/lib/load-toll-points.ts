@@ -1,4 +1,4 @@
-import type { Interchange, Direction, RouteResult, VehicleClassId } from "@407-tolls/core";
+import { isUnavailableInterchangePair, type Interchange, type Direction, type RouteResult, type VehicleClassId } from "@407-tolls/core";
 import { interchanges as rawInterchanges } from "@/data";
 import { quoteInputFailure } from "./quote-input-failure";
 
@@ -34,6 +34,12 @@ export function resolveInterchangeRoute(entryId: string, exitId: string) {
 
   if (!ramps.exit.hasOffRamp) {
     return quoteInputFailure(`You can’t exit Highway 407 ${direction} at ${exit.name}.`, { field: "exit", direction });
+  }
+
+  if (isUnavailableInterchangePair(entry.id, exit.id)) {
+    return quoteInputFailure(
+      `407 ETR shows no route from ${entry.name} to ${exit.name}. Try a different entrance or exit.`,
+    );
   }
 
   return { ok: true, entry, exit, direction } as const;

@@ -7,18 +7,21 @@ import type {
   CommuteEstimate,
   RouteInput,
 } from "../types";
+import { isUnavailableInterchangePair } from "../geo/interchange-pairs";
 import { computeCommuteEstimate } from "./commute-estimate";
 
 export const NEARBY_RAMP_LIMIT_PER_END = 2;
 
 function findAdjacentInterchanges({
   anchor,
+  otherEndpointId,
   sorted,
   indexById,
   direction,
   role,
 }: {
   anchor: Interchange;
+  otherEndpointId: string;
   sorted: readonly Interchange[];
   indexById: Map<string, number>;
   direction: Direction;
@@ -49,7 +52,7 @@ function findAdjacentInterchanges({
 
     const ramps = direction === "eastbound" ? next.eastbound : next.westbound;
     const hasAccess = role === "entry" ? ramps.hasOnRamp : ramps.hasOffRamp;
-    if (!hasAccess) continue;
+    if (!hasAccess || isUnavailableInterchangePair(next.id, otherEndpointId)) continue;
 
     candidates.push(next);
   }
@@ -115,6 +118,7 @@ export function computeNearbyComparison({
   for (const { anchor, role } of roles) {
     const adjacent = findAdjacentInterchanges({
       anchor,
+      otherEndpointId: role === "entry" ? exitInterchange.id : entryInterchange.id,
       sorted,
       indexById,
       direction: route.direction,

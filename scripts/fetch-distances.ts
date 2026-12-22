@@ -14,6 +14,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isUnavailableInterchangePair } from "@407-tolls/core";
 import type { RawInterchange, DistancePair, Access, InterchangePair } from "./types";
 
 const API_BASE = "https://api.407etr.com/toll-fee-calculator/api/v1/toll-rate";
@@ -36,10 +37,6 @@ const HEADERS: Record<string, string> = {
   "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
   "x-recaptcha": "add token here",
 };
-
-// Adjacent pairs the API rejects with "invalidRoute" despite both having full access.
-// Discovered empirically. Likely too close for the toll system to measure.
-const UNSUPPORTED_PAIRS = new Set(["19-20", "20-19", "24-25", "25-24", "33-34", "34-33"]);
 
 // "access to 407 East only" = connects to EB carriageway (EB on-ramp + WB off-ramp)
 //   valid as: EB entry, WB exit
@@ -72,7 +69,7 @@ function canBeExit(id: number, direction: "EB" | "WB"): boolean {
 function isValidPair(entry: number, exit: number, direction: "EB" | "WB"): boolean {
   return canBeEntry(entry, direction)
     && canBeExit(exit, direction)
-    && !UNSUPPORTED_PAIRS.has(`${entry}-${exit}`);
+    && !isUnavailableInterchangePair(String(entry), String(exit));
 }
 
 function buildPairs(): InterchangePair[] {
