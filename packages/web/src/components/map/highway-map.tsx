@@ -26,6 +26,7 @@ export function HighwayMap({
   highwayGeometry,
   selectedRoute,
   onInterchangeClick,
+  onUnavailable,
   entryId,
   exitId,
 }: {
@@ -34,6 +35,7 @@ export function HighwayMap({
   highwayGeometry: Array<[number, number]>;
   selectedRoute: { entryId: string; exitId: string } | null;
   onInterchangeClick?: (interchangeId: string) => void;
+  onUnavailable: () => void;
   entryId?: string;
   exitId?: string;
 }) {
@@ -62,10 +64,16 @@ export function HighwayMap({
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    let ready = false;
+    let unavailable = false;
 
-    map.on("load", () => {
+    function showUnavailable() {
+      if (unavailable) return;
+      unavailable = true;
+      onUnavailable();
+    }
+
+    function initializeMap() {
       // Highway base line
       if (highwayGeometry.length > 0) {
         map.addSource("highway-line", {
@@ -412,13 +420,41 @@ export function HighwayMap({
           );
         }
       };
+    }
 
-      setMapReady(true);
-    });
+    try {
+      map.on("error", (event) => {
+        // A failed tile can leave the rest of the map usable.
+        if (!ready && !("tile" in event)) showUnavailable();
+      });
+      map.on("webglcontextlost", showUnavailable);
+      map.once("load", () => {
+        if (unavailable) return;
+        try {
+          initializeMap();
+          if (unavailable) return;
+          ready = true;
+          setMapReady(true);
+        } catch {
+          showUnavailable();
+        }
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    } catch (error) {
+      map.remove();
+      throw error;
+    }
 
     mapRef.current = map;
-    return () => { map.remove(); mapRef.current = null; updateRouteRef.current = null; };
-  }, [gantries, interchanges, highwayGeometry]);
+    return () => {
+      unavailable = true;
+      map.remove();
+      mapRef.current = null;
+      updateRouteRef.current = null;
+      updateHighlightRef.current = null;
+    };
+  }, [gantries, interchanges, highwayGeometry, onUnavailable, spatialIndex]);
 
   useEffect(() => {
     if (mapReady) updateRouteRef.current?.(selectedRoute);

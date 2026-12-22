@@ -10,8 +10,7 @@ import type {
   RateYear,
   UpcomingRateChange,
 } from "@407-tolls/core";
-import { HighwayMap } from "./map/highway-map";
-import { ZoneLegend } from "./map/zone-legend";
+import { CalculatorMap } from "./map/calculator-map";
 import { RouteForm, type CommuteFormResult, type TripFormResult } from "./form/route-form";
 import { TollBreakdownView } from "./results/toll-breakdown";
 import { TimeChart } from "./results/time-chart";
@@ -94,22 +93,15 @@ export function ClientApp({
   return (
     <div className="space-y-6">
       {gantries.length > 0 && (
-        <Card>
-          <div className="p-1">
-            <HighwayMap
-              gantries={gantries}
-              interchanges={interchanges}
-              highwayGeometry={highwayGeometry}
-              selectedRoute={selectedRoute}
-              onInterchangeClick={handleInterchangeClick}
-              entryId={entryId}
-              exitId={exitId}
-            />
-          </div>
-          <div className="px-5 py-3">
-            <ZoneLegend />
-          </div>
-        </Card>
+        <CalculatorMap
+          gantries={gantries}
+          interchanges={interchanges}
+          highwayGeometry={highwayGeometry}
+          selectedRoute={selectedRoute}
+          onInterchangeClick={handleInterchangeClick}
+          entryId={entryId}
+          exitId={exitId}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
