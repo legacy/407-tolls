@@ -4,13 +4,14 @@
 
 - Open the [407 ETR rate charts](https://www.407etr.com/en/rates). Collect the effective date, per-kilometre rates, and fees for motorcycle, light, medium, heavy single-unit, and heavy multiple-unit vehicles.
 - Review both directions, every published time window, all 12 zones, and the trip, camera, and monthly account fees. A camera charge of zero can be valid.
+- Verify the first transponder’s monthly and annual lease prices before tax across the published vehicle classes. The app displays one base lease per rate year. If the operator publishes different base prices by class, update the schedule model and the display together.
 - Record the source URL in each year's vehicle file. Keep older schedules intact. If a year's rates have yet to be published, leave that schedule out.
 
 ## 2. Update the data and calendar
 
 1. Add the year to [`RateYearSchema`](packages/core/src/types/index.ts).
 2. Add the five vehicle files and their index under [`packages/core/src/rates/vehicles/<year>/`](packages/core/src/rates/vehicles/). Use cents per kilometre for rates and integer cents for fees.
-3. Register the schedule, its published effective instant, and its weekday windows in [`rate-year.ts`](packages/core/src/rates/rate-year.ts). Confirm the weekend windows and add new slot identifiers to the schema if the published schedule introduces any.
+3. Register the schedule, its published effective instant, its weekday windows, and the monthly and annual `transponderLease` amounts in integer cents in [`rate-year.ts`](packages/core/src/rates/rate-year.ts). Use the offset in effect in Toronto at activation. Check new slot identifiers against the [slot schema](packages/core/src/types/index.ts) and the labels shown in the app. Weekend and holiday boundaries are currently [shared across years](packages/core/src/rates/time-slots.ts). If those boundaries change, retain the old boundaries for older schedules.
 4. Add the actual dates of Ontario's statutory holidays to [`holidays.ts`](packages/core/src/rates/holidays.ts). Verify the [province's statutory holiday list](https://www.ontario.ca/document/your-guide-employment-standards-act-0/public-holidays) and the dates for the target year. Civic Holiday, Easter Monday, and Remembrance Day are outside that provincial list. Confirm any additional 407 ETR holiday-rate dates independently before adding them to the toll calendar. Verify any substitute dates against the operator's pricing policy.
 5. Check the calendar totals separately from the commute estimate. Calendar weekdays include all Mondays through Fridays. Statutory holidays may overlap with weekdays or weekends. Holiday-priced commute days depend on the selected travel days and the operator's rate calendar.
 
@@ -32,10 +33,22 @@
 
 [2028 Ontario holiday dates](https://canada-holidays.ca/provinces/ON/2028)
 
-## 3. Verify and release
+## 3. Verify the calculator and rollover
 
-- Add a few literal rate and fee samples from the published charts to [the rate tests](packages/core/src/rates/rate-schedule.test.ts) and verify a hand-calculated quote for the new year.
-- Run `pnpm turbo lint typecheck test build`. CI validates the committed tables offline.
-- Preview before December 1, during December, immediately after the schedule takes effect, and after January 1 with the new data absent. The announcement requires a configured upcoming schedule and an enabled `FEATURE_UPCOMING_RATE_NOTICE` flag. The missing-schedule warning is independent of that flag.
-- Check a weekday trip, a weekend or holiday trip, and a round-trip commute. Confirm the quote, rate year, and calendar year agree on the calculator and its shared page. Check the calendar totals below the annual commute estimate.
-- Deploy the verified schedule before its effective date. The calculator activates it at the registered instant. If the data is late, it uses the last available schedule and displays the warning.
+- Add a few literal rate and fee samples from the published charts to [the rate tests](packages/core/src/rates/rate-schedule.test.ts) and verify a hand-calculated quote for the new year. Run `pnpm turbo lint typecheck test build`. CI validates the committed tables offline.
+- With `FEATURE_UPCOMING_RATE_NOTICE` enabled, check the local app just before and just after midnight Toronto time on December 1. The notice and comparison appear when the upcoming schedule is loaded. The current estimate still uses the active rates. If a weekday window splits in the new schedule, check the trip and commute comparison for that window. The December commute comparison prices the same travel days at the upcoming rates.
+- Keep a calculator draft open across the December notice and the activation instant. Check that each transition refreshes once and restores the draft, even with the device clock set incorrectly. Repeat with session storage unavailable and confirm the page prompts for a manual refresh. After activation, make sure the estimate uses the new rates and the restored time selections are valid for the new schedule.
+- Preview January 1 with the new schedule absent. Confirm the missing-rates warning appears with the notice flag disabled and that estimates use the last available schedule. The commute calculation currently counts travel days for the schedule used to price the quote.
+- Compare a weekday trip, a weekend or holiday trip, and a round-trip commute on the calculator and their shared pages. Confirm that the displayed rate year, priced windows, amounts, and commute day counts agree with the quote. Repeat a commute in a browser timezone outside Toronto and confirm the same day counts and amounts.
+- After activation, toggle the transponder on and off for a trip and a commute. Verify the camera and account fees, the commute fees avoided, and the new monthly and annual lease prices. The lease is displayed separately, plus tax, and is excluded from the estimate and the fees-avoided figure. Include a vehicle class with a zero camera charge.
+
+## 4. Verify quote endpoints and social previews
+
+- Check `GET /api/toll`, `GET /api/commute`, `GET /api/og/trip`, and `GET /api/og/commute` with the previous year and the new year as `rateYear` query values. An explicit published year uses that schedule on either side of activation. An omitted year uses the active schedule when the server generates the response. Use a fresh request to verify that switch and check that an unsupported year returns HTTP 400.
+- Successful responses use the [same cache policy](packages/web/src/lib/cache.ts) with or without a year in the URL. `public, max-age=3600, stale-while-revalidate=86400` makes the response fresh for an hour and permits up to another 24 hours of stale reuse while revalidating. A cached URL without a year can therefore still show the previous rates after activation.
+- Open a shared trip link and a shared commute link before and after activation. Each link keeps the quote inputs and prices them with the active schedule. Check that the page metadata points to a social image URL with the displayed `rateYear`, that the image shows the matching year and amount, and that the old image URL still shows the old quote. Social platforms can keep a copy of a preview they already fetched.
+
+## 5. Release
+
+- Deploy the verified schedule ahead of the published effective date. The app activates the schedule at the registered instant. After activation, spot-check a live quote and the year in its social preview metadata.
+- Update this checklist when a change affects rate data, rollover, quote pricing, or how the rate year is displayed.

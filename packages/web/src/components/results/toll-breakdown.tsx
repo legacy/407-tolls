@@ -169,6 +169,7 @@ export function TollBreakdownView({
                 hasTransponder={hasTransponder}
                 vehicleClass={vehicleClass}
                 rateYear={breakdown.rateYear}
+                tripCameraChargeCents={breakdown.cameraChargeCents}
               />
             </div>
           )}

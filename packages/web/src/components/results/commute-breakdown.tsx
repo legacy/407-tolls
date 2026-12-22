@@ -89,7 +89,7 @@ export function CommuteBreakdown({
             vehicleClass={vehicleClass}
             hasTransponder={hasTransponder}
             rateYear={estimate.rateYear}
-            monthlyDifferenceCents={transponderSavingsMonthCents}
+            monthlyFeesAvoidedCents={transponderSavingsMonthCents}
           />
         )}
       </CardBody>
