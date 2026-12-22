@@ -22,6 +22,7 @@ export function CommuteBreakdown({
   entryId,
   exitId,
   shareParams,
+  timing,
   children,
 }: {
   estimate: CommuteEstimate;
@@ -40,6 +41,7 @@ export function CommuteBreakdown({
     weekendGoSlot: string;
     weekendReturnSlot?: string;
   };
+  timing?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { perMonthCents, transponderSavingsMonthCents } = estimate;
@@ -75,6 +77,7 @@ export function CommuteBreakdown({
           currentCents={perMonthCents}
           accountFeeCents={vehicleClassId === "motorcycle" && !hasTransponder ? vehicleClass.monthlyAccountFeeCents : undefined}
           comparison={rateComparison}
+          timing={timing}
         />
 
         {children && <div>{children}</div>}

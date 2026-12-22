@@ -14,6 +14,7 @@ export function TripPageClient({
   breakdownWithout,
   rateComparison,
   rateComparisonWithout,
+  timing,
   entryName,
   exitName,
   entryId,
@@ -25,6 +26,7 @@ export function TripPageClient({
   breakdownWithout: TollResponse;
   rateComparison?: TripRateComparison;
   rateComparisonWithout?: TripRateComparison;
+  timing: React.ReactNode;
   entryName: string;
   exitName: string;
   entryId: string;
@@ -59,6 +61,8 @@ export function TripPageClient({
         exitId={exitId}
         vehicleClassId={vehicleClassId}
         hasTransponder={hasTransponder}
+        accountFeePlacement="breakdown"
+        timing={timing}
       >
         {vehicleClass.hasTransponderOption && (
           <TransponderField

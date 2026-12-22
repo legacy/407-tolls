@@ -22,6 +22,7 @@ export function CommutePageClient({
   estimateWithout,
   rateComparison,
   rateComparisonWithout,
+  timing,
   entryName,
   exitName,
   vehicleClassId,
@@ -37,6 +38,7 @@ export function CommutePageClient({
   estimateWithout: CommuteEstimate;
   rateComparison?: CommuteRateComparison;
   rateComparisonWithout?: CommuteRateComparison;
+  timing: React.ReactNode;
   entryName: string;
   exitName: string;
   vehicleClassId: VehicleClassId;
@@ -84,6 +86,7 @@ export function CommutePageClient({
         entryId={entryId}
         exitId={exitId}
         shareParams={shareParams}
+        timing={timing}
       >
         <TransponderField vehicleClass={vehicleClass} commute checked={hasTransponder} onChange={setHasTransponder} />
       </CommuteBreakdown>

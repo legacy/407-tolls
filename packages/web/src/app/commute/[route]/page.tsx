@@ -12,6 +12,7 @@ import { buildCommuteInput } from "@/lib/build-commute-input";
 import { formatDollars, formatCommuteDays } from "@/lib/format";
 import { buildCommuteOgImageUrl, OG_SIZE } from "@/lib/og";
 import { QuoteInputError } from "@/components/results/quote-input-error";
+import { SharedCommuteTiming } from "@/components/results/shared-quote-timing";
 import { CommutePageClient } from "./commute-page-client";
 
 // Next.js statically analyzes this value, so it must be a literal.
@@ -114,6 +115,7 @@ export default async function CommutePage({ params, searchParams }: PageProps) {
         estimateWithout={estimateWithout}
         rateComparison={computeCommuteRateComparison(inputWith, estimate, upcoming)}
         rateComparisonWithout={computeCommuteRateComparison(inputWithout, estimateWithout, upcoming)}
+        timing={<SharedCommuteTiming schedule={resolved.schedule} estimate={estimate} />}
         entryName={resolved.entry.name}
         exitName={resolved.exit.name}
         vehicleClassId={inputWith.route.vehicleClassId}

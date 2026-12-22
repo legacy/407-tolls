@@ -8,6 +8,7 @@ import { formatDollars } from "@/lib/format";
 import { buildTripShareUrl } from "@/lib/params";
 import { TransponderCallout } from "../ui/transponder-callout";
 import { UpcomingTripRates } from "./upcoming-rate-comparison";
+import { TripAccountFee } from "./trip-account-fee";
 
 function DirectionBadge({ direction }: { direction: string }) {
   const isEast = direction === "eastbound";
@@ -37,6 +38,8 @@ export function TollBreakdownView({
   exitId,
   vehicleClassId,
   hasTransponder,
+  accountFeePlacement = "summary",
+  timing,
   children,
 }: {
   breakdown: TollBreakdown;
@@ -45,10 +48,13 @@ export function TollBreakdownView({
   exitId: string;
   vehicleClassId: VehicleClassId;
   hasTransponder: boolean;
+  accountFeePlacement?: "summary" | "breakdown";
+  timing?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: breakdown.rateYear });
   const monthlyAccountFeeCents = vehicleClass.monthlyAccountFeeCents;
+  const showAccountFee = !hasTransponder && monthlyAccountFeeCents > 0;
   const isPeak = breakdown.timeSlot.slot === "7am" || breakdown.timeSlot.slot === "330pm";
 
   const totalDistanceKm = breakdown.perZone.reduce((sum, z) => sum + z.distanceKm, 0);
@@ -79,27 +85,19 @@ export function TollBreakdownView({
             })}
           />
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">
-          <p className="text-sm font-medium text-slate-800">
-            {rateComparison ? "Current estimate" : "Estimated toll"}
-          </p>
-          <p className="text-right text-2xl font-bold tracking-tight tabular-nums text-slate-950">
-            {formatDollars(breakdown.totalCents)}
-          </p>
-        </div>
-        {!hasTransponder && monthlyAccountFeeCents > 0 && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3">
-            <dl className="flex items-baseline justify-between gap-3">
-              <dt className="text-sm font-semibold text-slate-800">Separate account fee</dt>
-              <dd className="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-900">
-                {formatDollars(monthlyAccountFeeCents)}
-                <span className="text-xs font-normal text-slate-600">/mo</span>
-              </dd>
-            </dl>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
-              Applies in months you travel if your account has no transponder.
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">
+            <p className="text-sm font-medium text-slate-800">
+              {rateComparison ? "Current estimate" : "Estimated toll"}
+            </p>
+            <p className="text-right text-2xl font-bold tracking-tight tabular-nums text-slate-950">
+              {formatDollars(breakdown.totalCents)}
             </p>
           </div>
+          {timing}
+        </div>
+        {showAccountFee && accountFeePlacement === "summary" && (
+          <TripAccountFee cents={monthlyAccountFeeCents} compact={false} />
         )}
         {rateComparison && <UpcomingTripRates comparison={rateComparison} />}
       </CardHeader>
@@ -160,6 +158,10 @@ export function TollBreakdownView({
               <span className="tabular-nums">{formatDollars(breakdown.totalCents)}</span>
             </div>
           </div>
+
+          {showAccountFee && accountFeePlacement === "breakdown" && (
+            <TripAccountFee cents={monthlyAccountFeeCents} compact />
+          )}
 
           {vehicleClass.hasTransponderOption && (
             <div className="mt-2">

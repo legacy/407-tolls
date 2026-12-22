@@ -10,6 +10,7 @@ import { buildTripOgImageUrl, OG_SIZE } from "@/lib/og";
 import { getVisibleRateChange } from "@/lib/upcoming-rate-change";
 import { buildQuoteRecoveryUrl } from "@/lib/params";
 import { QuoteInputError } from "@/components/results/quote-input-error";
+import { SharedTripTiming } from "@/components/results/shared-quote-timing";
 import { TripPageClient } from "./trip-page-client";
 
 // Next.js statically analyzes this value, so it must be a literal.
@@ -83,6 +84,7 @@ export default async function TripPage({ params, searchParams }: PageProps) {
         breakdownWithout={{ ...resultWithout, byTimeSlot: byTimeSlotWithout }}
         rateComparison={computeTripRateComparison(inputWith, resultWith, upcoming)}
         rateComparisonWithout={computeTripRateComparison(inputWithout, resultWithout, upcoming)}
+        timing={<SharedTripTiming timeSlot={resultWith.timeSlot} rateYear={resultWith.rateYear} />}
         entryName={trip.entry.name}
         exitName={trip.exit.name}
         entryId={trip.entryId}
