@@ -2,6 +2,7 @@ import type { DayOfWeek } from "@407-tolls/core";
 import { DAY_NAMES } from "@407-tolls/core";
 
 const WEEKDAYS: DayOfWeek[] = [1, 2, 3, 4, 5];
+const CAD_FORMATTER = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" });
 
 export function formatCommuteDays(days: DayOfWeek[]): string {
   const daySet = new Set(days);
@@ -23,7 +24,7 @@ export function formatCommuteDays(days: DayOfWeek[]): string {
 }
 
 export function formatDollars(cents: number): string {
-  return `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return CAD_FORMATTER.format(cents / 100);
 }
 
 export function formatTimeSlot(slot: string): string {
