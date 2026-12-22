@@ -1,7 +1,7 @@
 import type { CommuteRateComparison } from "@407-tolls/core";
 import { formatDollars } from "@/lib/format";
 import { CommuteRateWindowPicker } from "./commute-rate-window-picker";
-import { formatRateChange, formatRateEffectiveDate } from "./upcoming-rate-summary";
+import { formatRateEffectiveDate, RateChangeBadge } from "./upcoming-rate-summary";
 
 export function CommuteMonthlyPrices({
   currentCents,
@@ -14,9 +14,6 @@ export function CommuteMonthlyPrices({
 }) {
   const upcoming = comparison && "nextCents" in comparison ? comparison : undefined;
   const choices = comparison && "quotes" in comparison ? comparison : undefined;
-  const deltaStyle = upcoming && upcoming.changeCents > 0
-    ? "bg-amber-100 text-amber-900"
-    : upcoming && upcoming.changeCents < 0 ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700";
 
   return (
     <>
@@ -39,9 +36,7 @@ export function CommuteMonthlyPrices({
             <dt>
               <p className="text-sm font-medium text-slate-800">From {formatRateEffectiveDate(upcoming.effectiveAt)}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
-                <span className={`rounded-md px-1.5 py-0.5 font-medium tabular-nums ${deltaStyle}`}>
-                  {formatRateChange(upcoming.changeCents, "month")}
-                </span>
+                <RateChangeBadge changeCents={upcoming.changeCents} unit="month" />
                 <span>Same travel days</span>
               </p>
             </dt>

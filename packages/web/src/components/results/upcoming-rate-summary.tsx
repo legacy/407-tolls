@@ -17,6 +17,17 @@ export function formatRateChange(changeCents: number, unit: "trip" | "month"): s
   return `${formatDollars(Math.abs(changeCents))} ${changeCents > 0 ? "more" : "less"} per ${unit}`;
 }
 
+export function RateChangeBadge({ changeCents, unit }: { changeCents: number; unit: "trip" | "month" }) {
+  const color = changeCents > 0 ? "bg-amber-100 text-amber-900"
+    : changeCents < 0 ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700";
+
+  return (
+    <span className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums ${color}`}>
+      {formatRateChange(changeCents, unit)}
+    </span>
+  );
+}
+
 export function UpcomingRateSummary({
   comparison,
   unit,

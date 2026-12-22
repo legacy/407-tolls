@@ -67,13 +67,7 @@ export function TollBreakdownView({
               {breakdown.perZone.length === 1 ? "zone" : "zones"}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="text-right">
-              <p className="text-2xl font-bold tabular-nums tracking-tight text-slate-900">
-                {formatDollars(breakdown.totalCents)}
-              </p>
-              {rateComparison && <p className="text-xs text-slate-500">current estimate</p>}
-            </div>
+          <div className="shrink-0">
             <ShareButton
               url={buildTripShareUrl({
                 entryId,
@@ -85,6 +79,14 @@ export function TollBreakdownView({
               })}
             />
           </div>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">
+          <p className="text-sm font-medium text-slate-800">
+            {rateComparison ? "Current estimate" : "Estimated toll"}
+          </p>
+          <p className="text-right text-2xl font-bold tracking-tight tabular-nums text-slate-950">
+            {formatDollars(breakdown.totalCents)}
+          </p>
         </div>
         {rateComparison && <UpcomingTripRates comparison={rateComparison} />}
       </CardHeader>
