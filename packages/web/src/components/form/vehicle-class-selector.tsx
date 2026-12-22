@@ -77,7 +77,7 @@ function VehicleOption({
       <button
         type="button"
         onClick={onSelect}
-        className={`flex flex-col items-center gap-1 rounded-lg px-3 py-2 transition-all duration-150 ${
+        className={`flex min-h-11 min-w-0 grow basis-1/4 flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center transition-all duration-150 @min-[19rem]:basis-0 ${
           selected
             ? "bg-blue-50 text-blue-600 ring-1 ring-blue-200"
             : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
@@ -99,15 +99,17 @@ export function VehicleClassSelector({
 }) {
   return (
     <TooltipProvider>
-      <div className="flex items-center gap-1">
-        {VEHICLE_CLASSES.map((vc) => (
-          <VehicleOption
-            key={vc.id}
-            vehicleClass={vc}
-            selected={value === vc.id}
-            onSelect={() => onChange(vc.id)}
-          />
-        ))}
+      <div className="@container">
+        <div className="flex flex-wrap gap-1">
+          {VEHICLE_CLASSES.map((vc) => (
+            <VehicleOption
+              key={vc.id}
+              vehicleClass={vc}
+              selected={value === vc.id}
+              onSelect={() => onChange(vc.id)}
+            />
+          ))}
+        </div>
       </div>
     </TooltipProvider>
   );

@@ -55,7 +55,7 @@ export function TollBreakdownView({
 
   return (
     <Card>
-      <CardHeader className="space-y-4">
+      <CardHeader className="space-y-4 max-sm:px-4">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -106,16 +106,16 @@ export function TollBreakdownView({
         {rateComparison && <UpcomingTripRates comparison={rateComparison} />}
       </CardHeader>
 
-      {children && <div className="border-b border-slate-100 px-6 py-3">{children}</div>}
+      {children && <div className="border-b border-slate-100 px-4 py-3 sm:px-6">{children}</div>}
 
-      <CardBody className="p-0">
-        <table className="w-full text-sm">
+      <CardBody padding="none">
+        <table className="w-full text-xs min-[360px]:text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
-              <th className="px-2 py-3 pl-4 sm:px-6">Zone</th>
-              <th className="px-2 py-3 text-right sm:px-6">Distance</th>
-              <th className="px-2 py-3 text-right sm:px-6">Rate</th>
-              <th className="px-2 py-3 pr-4 text-right sm:px-6">Cost</th>
+              <th className="py-3 pl-4 pr-1 sm:px-6">Zone</th>
+              <th className="px-1 py-3 text-right sm:px-6">Distance</th>
+              <th className="px-1 py-3 text-right sm:px-6">Rate</th>
+              <th className="py-3 pl-1 pr-4 text-right sm:px-6">Cost</th>
             </tr>
           </thead>
           <tbody>
@@ -124,16 +124,16 @@ export function TollBreakdownView({
                 key={z.zone}
                 className={i < breakdown.perZone.length - 1 ? "border-b border-slate-50" : ""}
               >
-                <td className="px-2 py-3 pl-4 sm:px-6">
+                <td className="py-3 pl-4 pr-1 sm:px-6">
                   <ZoneBadge zone={z.zone} />
                 </td>
-                <td className="whitespace-nowrap px-2 py-3 text-right tabular-nums text-slate-600 sm:px-6">
+                <td className="whitespace-nowrap px-1 py-3 text-right tabular-nums text-slate-600 sm:px-6">
                   {z.distanceKm.toFixed(1)} km
                 </td>
-                <td className="whitespace-nowrap px-2 py-3 text-right tabular-nums text-slate-500 sm:px-6">
+                <td className="whitespace-nowrap px-1 py-3 text-right tabular-nums text-slate-500 sm:px-6">
                   {z.rateCentsPerKm.toFixed(2)}&cent;/km
                 </td>
-                <td className="px-2 py-3 pr-4 text-right tabular-nums font-medium text-slate-900 sm:px-6">
+                <td className="whitespace-nowrap py-3 pl-1 pr-4 text-right tabular-nums font-medium text-slate-900 sm:px-6">
                   {formatDollars(z.costCents)}
                 </td>
               </tr>
@@ -141,7 +141,7 @@ export function TollBreakdownView({
           </tbody>
         </table>
 
-        <div className="border-t border-slate-100 px-6 py-3">
+        <div className="border-t border-slate-100 px-4 py-3 sm:px-6">
           <div className="space-y-1.5">
             <div className="flex justify-between text-sm text-slate-500">
               <span>Toll (distance-based)</span>

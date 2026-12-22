@@ -29,9 +29,11 @@ export function CardHeader({
 export function CardBody({
   children,
   className = "",
+  padding = "default",
 }: {
   children: React.ReactNode;
   className?: string;
+  padding?: "default" | "none";
 }) {
-  return <div className={`px-6 py-5 ${className}`}>{children}</div>;
+  return <div className={`${padding === "default" ? "px-6 py-5" : ""} ${className}`}>{children}</div>;
 }
