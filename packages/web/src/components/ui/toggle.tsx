@@ -5,11 +5,13 @@ export function Toggle({
   onChange,
   label,
   detail,
+  describedBy,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   detail?: string;
+  describedBy?: string;
 }) {
   return (
     <label className="flex cursor-pointer items-center gap-3">
@@ -17,6 +19,7 @@ export function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-describedby={describedBy}
         onClick={() => onChange(!checked)}
         className={`
           relative inline-flex h-5 w-9 shrink-0 items-center rounded-full

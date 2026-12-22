@@ -1,3 +1,5 @@
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
+
 type ButtonVariant = "primary" | "secondary" | "ghost";
 
 const variantStyles: Record<ButtonVariant, string> = {
@@ -8,6 +10,19 @@ const variantStyles: Record<ButtonVariant, string> = {
   ghost:
     "text-slate-600 hover:bg-slate-100 active:bg-slate-200",
 };
+
+const baseStyle = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2";
+
+export function ButtonLink({
+  variant = "secondary",
+  className = "",
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+  href: string;
+  variant?: ButtonVariant;
+}) {
+  return <a className={`${baseStyle} ${variantStyles[variant]} ${className}`} {...props} />;
+}
 
 export function Button({
   children,
@@ -22,14 +37,12 @@ export function Button({
   disabled?: boolean;
   loading?: boolean;
   className?: string;
-} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       disabled={disabled || loading}
       className={`
-        inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5
-        text-sm font-medium transition-all duration-150
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2
+        ${baseStyle}
         disabled:pointer-events-none disabled:opacity-50
         ${variantStyles[variant]}
         ${className}

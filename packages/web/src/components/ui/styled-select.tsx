@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from "@headlessui/react";
+import { useId, useMemo } from "react";
+import { Label, Listbox, ListboxButton, ListboxOptions, ListboxOption } from "@headlessui/react";
 
 export interface StyledSelectOption {
   value: string;
@@ -13,21 +13,30 @@ export function StyledSelect({
   options,
   value,
   onChange,
+  placeholder = "Choose a time",
+  error,
 }: {
   label?: string;
   options: StyledSelectOption[];
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
+  error?: string;
 }) {
+  const errorId = useId();
   const selected = useMemo(() => options.find((o) => o.value === value), [options, value]);
 
   return (
     <div>
-      {label && <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>}
       <Listbox value={value} onChange={onChange}>
+        {label && <Label className="mb-1 block text-xs font-medium text-slate-600">{label}</Label>}
         <div className="relative">
-          <ListboxButton className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-900 transition-colors hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1">
-            <span className="truncate">{selected?.label ?? value}</span>
+          <ListboxButton
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={`flex w-full cursor-pointer items-center justify-between rounded-lg border bg-white px-3 py-2 text-left text-sm text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 ${error ? "border-rose-400" : "border-slate-200 hover:border-slate-300"}`}
+          >
+            <span className="truncate">{selected?.label ?? (value || placeholder)}</span>
             <svg
               className="h-4 w-4 shrink-0 text-slate-400"
               fill="none"
@@ -52,6 +61,7 @@ export function StyledSelect({
           </ListboxOptions>
         </div>
       </Listbox>
+      {error && <p id={errorId} className="mt-1.5 text-xs text-rose-700">{error}</p>}
     </div>
   );
 }
