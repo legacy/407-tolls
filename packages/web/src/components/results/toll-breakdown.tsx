@@ -56,7 +56,7 @@ export function TollBreakdownView({
   return (
     <Card>
       <CardHeader className="space-y-4 max-sm:px-4">
-        <div className="flex items-start justify-between gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="text-sm font-semibold text-slate-900">Toll Estimate</h2>
@@ -68,18 +68,16 @@ export function TollBreakdownView({
               {breakdown.perZone.length === 1 ? "zone" : "zones"}
             </p>
           </div>
-          <div className="shrink-0">
-            <ShareButton
-              url={buildTripShareUrl({
-                entryId,
-                exitId,
-                vehicleClassId,
-                hasTransponder,
-                dayType: breakdown.timeSlot.dayType,
-                slot: breakdown.timeSlot.slot,
-              })}
-            />
-          </div>
+          <ShareButton
+            url={buildTripShareUrl({
+              entryId,
+              exitId,
+              vehicleClassId,
+              hasTransponder,
+              dayType: breakdown.timeSlot.dayType,
+              slot: breakdown.timeSlot.slot,
+            })}
+          />
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">
           <p className="text-sm font-medium text-slate-800">

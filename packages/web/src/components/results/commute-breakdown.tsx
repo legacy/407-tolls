@@ -60,7 +60,7 @@ export function CommuteBreakdown({
   return (
     <Card>
       <CardBody className="space-y-4">
-        <div className="flex items-start justify-between gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
           <div className="min-w-0">
             <h3 className="text-base font-semibold text-slate-950">Commute estimate</h3>
             <p className="mt-0.5 text-sm text-slate-700">{entryName} to {exitName}</p>

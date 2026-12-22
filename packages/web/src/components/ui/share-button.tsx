@@ -1,58 +1,90 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 
-export function ShareButton({ url }: { url?: string }) {
-  const [copied, setCopied] = useState(false);
+type CopyFeedback =
+  | { url: string; status: "sharing" | "copied" }
+  | { url: string; status: "manual"; link: string };
 
-  const handleShare = useCallback(async () => {
-    const raw = url ?? window.location.href;
-    const shareUrl = raw.startsWith("/") ? `${window.location.origin}${raw}` : raw;
+export function ShareButton({ url }: { url: string }) {
+  const [feedback, setFeedback] = useState<CopyFeedback | null>(null);
+  const latestShare = useRef(0);
+  const current = feedback?.url === url ? feedback : null;
+  const copied = current?.status === "copied";
+  const sharing = current?.status === "sharing";
+  const manualLink = current?.status === "manual" ? current.link : null;
+  const recoveryMessage = "Couldn’t copy automatically. Select and copy the link below.";
 
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable
-    }
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setFeedback(null), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [copied, url]);
+
+  async function shareLink() {
+    if (sharing) return;
+    const request = ++latestShare.current;
+    setFeedback({ url, status: "sharing" });
+    const link = new URL(url, window.location.href).href;
 
     if (navigator.share) {
       try {
-        await navigator.share({ url: shareUrl });
-      } catch {
-        // User cancelled share sheet.
+        await navigator.share({ url: link });
+        if (request === latestShare.current) setFeedback(null);
+        return;
+      } catch (error) {
+        // Browsers use AbortError for dismissal as well as an empty share sheet.
+        if (error instanceof DOMException && error.name === "AbortError") {
+          if (request === latestShare.current) setFeedback(null);
+          return;
+        }
       }
     }
-  }, [url]);
+
+    try {
+      await navigator.clipboard.writeText(link);
+      if (request === latestShare.current) setFeedback({ url, status: "copied" });
+    } catch {
+      if (request === latestShare.current) setFeedback({ url, status: "manual", link });
+    }
+  }
 
   return (
-    <button
-      type="button"
-      onClick={handleShare}
-      className="
-        flex items-center gap-1.5 rounded-lg border border-slate-200
-        px-3 py-1.5 text-xs font-medium text-slate-600
-        transition-all duration-150
-        hover:border-slate-300 hover:bg-slate-50
-        active:scale-95
-      "
-    >
-      {copied ? (
-        <>
-          <svg className="h-3.5 w-3.5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <>
+      <button
+        type="button"
+        onClick={shareLink}
+        aria-busy={sharing}
+        aria-disabled={sharing}
+        title={copied ? "Link copied" : "Share quote"}
+        className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      >
+        {copied ? (
+          <svg aria-hidden="true" className="size-4 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
-          Copied
-        </>
-      ) : (
-        <>
-          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+        ) : (
+          <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.368-2.684 3 3 0 00-5.368 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           </svg>
-          Share
-        </>
+        )}
+        {copied ? "Copied" : "Share"}
+      </button>
+      <span role="status" className="sr-only">{copied ? "Link copied." : manualLink ? recoveryMessage : ""}</span>
+      {manualLink && (
+        <div className="col-span-2 min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs text-slate-700">{recoveryMessage}</p>
+          <input
+            aria-label="Quote link"
+            type="text"
+            value={manualLink}
+            readOnly
+            onFocus={(event) => event.currentTarget.select()}
+            onClick={(event) => event.currentTarget.select()}
+            className="mt-2 block w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:text-sm"
+          />
+        </div>
       )}
-    </button>
+    </>
   );
 }
