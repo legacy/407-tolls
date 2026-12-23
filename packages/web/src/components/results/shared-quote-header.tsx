@@ -1,4 +1,4 @@
-import { ShareButton } from "../ui/share-button";
+import { QuoteShareActions } from "../ui/quote-share-actions";
 import { EditQuoteLink } from "./edit-quote-link";
 
 export function SharedQuoteHeader({ title, quote, editUrl, shareUrl }: {
@@ -13,7 +13,7 @@ export function SharedQuoteHeader({ title, quote, editUrl, shareUrl }: {
         {title}
       </h2>
       <EditQuoteLink quote={quote} href={editUrl} />
-      <ShareButton url={shareUrl} compact={false} />
+      <QuoteShareActions url={shareUrl} compact={false} />
     </div>
   );
 }

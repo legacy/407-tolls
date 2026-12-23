@@ -3,7 +3,7 @@
 import type { CommuteEstimate, DayOfWeek, CommuteRateComparison, TripType, VehicleClassId } from "@407-tolls/core";
 import { getVehicleClass } from "@407-tolls/core";
 import { Card, CardBody } from "../ui/card";
-import { ShareButton } from "../ui/share-button";
+import { QuoteShareActions } from "../ui/quote-share-actions";
 import { formatCommuteDays } from "@/lib/format";
 import { TransponderCallout } from "../ui/transponder-callout";
 import { CommuteCostBreakdown } from "./commute-cost-breakdown";
@@ -50,7 +50,7 @@ export function CommuteBreakdown({
               {vehicleClass.name} · {dayLabels} · {isRoundTrip ? "Round trip" : "One way"}
             </p>
           </div>
-          {shareUrl && <ShareButton url={shareUrl} />}
+          {shareUrl && <QuoteShareActions url={shareUrl} />}
         </div>
 
         <CommuteMonthlyPrices

@@ -2,7 +2,7 @@ import type { TripRateComparison, TollBreakdown, Zone, VehicleClassId } from "@4
 import { getVehicleClass } from "@407-tolls/core";
 import { Card, CardHeader, CardBody } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { ShareButton } from "../ui/share-button";
+import { QuoteShareActions } from "../ui/quote-share-actions";
 import { zoneColors } from "@/lib/design/tokens";
 import { formatDollars } from "@/lib/format";
 import { TransponderCallout } from "../ui/transponder-callout";
@@ -68,7 +68,7 @@ export function TollBreakdownView({
               {vehicleClass.name} · {totalDistanceKm.toFixed(1)} km
             </p>
           </div>
-          {shareUrl && <ShareButton url={shareUrl} />}
+          {shareUrl && <QuoteShareActions url={shareUrl} />}
         </div>
         <div className="space-y-1.5">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">
