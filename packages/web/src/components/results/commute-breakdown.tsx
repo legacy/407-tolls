@@ -55,7 +55,6 @@ export function CommuteBreakdown({
 
         <CommuteMonthlyPrices
           currentCents={perMonthCents}
-          rateYear={estimate.rateYear}
           accountFeeCents={vehicleClassId === "motorcycle" && !hasTransponder ? vehicleClass.monthlyAccountFeeCents : undefined}
           comparison={rateComparison}
           timing={timing}

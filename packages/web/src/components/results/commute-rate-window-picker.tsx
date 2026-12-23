@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatTimeWindow, type CommuteRateComparisonChoices, type RateYear, type WeekdayRateWindow } from "@407-tolls/core";
+import { formatTimeWindow, type CommuteRateComparisonChoices, type WeekdayRateWindow } from "@407-tolls/core";
 import { getCommuteRateRange } from "@/lib/commute-rate-range";
 import { formatDollars, formatTimeWindowLabel } from "@/lib/format";
 import { StyledSelect } from "../ui/styled-select";
@@ -9,7 +9,7 @@ import { formatMonthlyChangeRange, formatRateEffectiveDate } from "./upcoming-ra
 
 function windowOptions(windows: readonly WeekdayRateWindow[]) {
   return [
-    { value: "", label: "Any new window" },
+    { value: "", label: "All upcoming windows" },
     ...windows.map(({ slot, startMinute, endMinute }) => ({
       value: slot,
       label: formatTimeWindowLabel(formatTimeWindow(startMinute, endMinute)),
@@ -17,9 +17,8 @@ function windowOptions(windows: readonly WeekdayRateWindow[]) {
   ];
 }
 
-export function CommuteRateWindowPicker({ comparison, rateYear }: {
+export function CommuteRateWindowPicker({ comparison }: {
   comparison: CommuteRateComparisonChoices;
-  rateYear: RateYear;
 }) {
   const { departureWindows, returnWindows, effectiveAt } = comparison;
   const chooseDeparture = departureWindows.length > 1;
@@ -50,7 +49,7 @@ export function CommuteRateWindowPicker({ comparison, rateYear }: {
         </div>
         <p className="mt-2 text-xs leading-relaxed text-slate-600">
           Your weekday {chooseDeparture && chooseReturn ? "departure and return windows split."
-            : chooseDeparture ? "departure window splits." : "return window splits."} Both estimates use {rateYear} travel days.
+            : chooseDeparture ? "departure window splits." : "return window splits."} Both estimates use the same travel days.
         </p>
       </div>
       <div className="grid gap-3 min-[480px]:grid-cols-2">

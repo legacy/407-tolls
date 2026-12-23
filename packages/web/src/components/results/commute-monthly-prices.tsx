@@ -1,17 +1,15 @@
-import type { CommuteRateComparison, RateYear } from "@407-tolls/core";
+import { getCalendarYear, type CommuteRateComparison } from "@407-tolls/core";
 import { formatDollars } from "@/lib/format";
 import { CommuteRateWindowPicker } from "./commute-rate-window-picker";
 import { formatRateEffectiveDate, RateChangeBadge } from "./upcoming-rate-summary";
 
 export function CommuteMonthlyPrices({
   currentCents,
-  rateYear,
   accountFeeCents,
   comparison,
   timing,
 }: {
   currentCents: number;
-  rateYear: RateYear;
   accountFeeCents?: number;
   comparison?: CommuteRateComparison;
   timing?: React.ReactNode;
@@ -45,7 +43,7 @@ export function CommuteMonthlyPrices({
                 <p className="text-sm font-medium text-slate-800">From {formatRateEffectiveDate(upcoming.effectiveAt)}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                   <RateChangeBadge changeCents={upcoming.changeCents} unit="month" />
-                  <span>Uses {rateYear} travel days</span>
+                  <span>{getCalendarYear(upcoming.effectiveAt)} rates for the same travel days</span>
                 </p>
               </dt>
               <dd className="text-right text-lg leading-tight font-semibold tabular-nums text-slate-800">
@@ -59,7 +57,6 @@ export function CommuteMonthlyPrices({
         <CommuteRateWindowPicker
           key={`${choices.effectiveAt}:${choices.departureWindows.map(({ slot }) => slot).join(",")}:${choices.returnWindows.map(({ slot }) => slot).join(",")}`}
           comparison={choices}
-          rateYear={rateYear}
         />
       )}
     </>
