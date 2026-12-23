@@ -91,7 +91,7 @@ export function ClientApp({
       {upcomingRateChange && <UpcomingRateNotice schedule={upcomingRateChange} hasComparison={hasRateComparison} />}
       <div className="flex flex-col gap-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-          <section ref={formRegion} aria-label="Toll calculator" tabIndex={-1} className="scroll-mt-4 lg:col-span-2">
+          <section ref={formRegion} aria-label="Toll calculator" tabIndex={-1} className="scroll-mt-4 outline-none lg:col-span-2">
             <RouteForm
               interchanges={interchanges}
               draft={draft}
@@ -183,7 +183,7 @@ export function ClientApp({
         </div>
 
         {showMap && (
-          <section ref={mapRegion} aria-label="Route map" tabIndex={-1} className="scroll-mt-4 lg:order-first">
+          <section ref={mapRegion} aria-label="Route map" tabIndex={-1} className="scroll-mt-4 outline-none lg:order-first">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 lg:hidden">
               <h2 className="text-sm font-semibold text-slate-900">Route map</h2>
               <button
