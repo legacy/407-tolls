@@ -15,9 +15,9 @@ The app runs at `http://localhost:3000`.
 
 Define release flags in [the server-side flag registry](packages/web/src/lib/feature-flags.ts). Give each flag an explicit default and document its environment variable in `.env.example`. Evaluate flags in server components and pass the resulting boolean to client components when needed.
 
-`FEATURE_UPCOMING_RATE_NOTICE` controls the homepage announcement for the next configured schedule. Set it to `true` or `false` in `packages/web/.env.local` for local development or in the desired Vercel environment. When omitted, the notice is enabled. If set, only `true` enables it. Restart the local server or redeploy on Vercel to pick up a change.
+`FEATURE_UPCOMING_RATE_NOTICE` controls the homepage announcement for the next configured schedule and the upcoming price panels on trip and commute quotes, including shared pages. Set it to `true` or `false` in `packages/web/.env.local` for local development or in the desired Vercel environment. When omitted, they are enabled. If set, only `true` enables it. Restart the local server or redeploy on Vercel to pick up a change.
 
-The announcement for a configured schedule opens on December 1 of the preceding year, at midnight in the highway’s local time, and disappears when the schedule takes effect. Missing-schedule notices appear independently of this flag.
+The announcement and panels for a configured schedule appear on December 1 of the preceding year, at midnight in the highway’s local time, and disappear when the schedule takes effect. Missing-schedule notices appear independently of this flag.
 
 ## Project structure
 

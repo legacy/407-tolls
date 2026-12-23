@@ -1,5 +1,18 @@
 # Annual rate update
 
+## How the yearly change works
+
+Each year's rates must be added to the code and deployed. Aim to release them before December 1 of the preceding year. All times below are Toronto time.
+
+| When | New schedule deployed | New schedule missing |
+| --- | --- | --- |
+| December 1 | The homepage notice appears. Trip and commute quotes, including shared pages, show a "From Jan 1" price panel. | Nothing appears. |
+| January 1 | Quotes switch to the new rates. The notice and panels disappear. | Quotes keep the last available rates. Every page shows a warning that the new rates aren't loaded, with a link to the official rates. |
+
+These dates need no further deploy or design change. `FEATURE_UPCOMING_RATE_NOTICE` turns off the December notice and panels. It doesn't affect the January switch or the missing-rates warning.
+
+This timing assumes the new rates start on January 1. If 407 ETR publishes another start date, review the December 1 notice date in [`rate-year.ts`](packages/core/src/rates/rate-year.ts) and the New Year check in [`rate-schedule.test.ts`](packages/core/src/rates/rate-schedule.test.ts).
+
 ## 1. Verify the published schedule
 
 - Open the [407 ETR rate charts](https://www.407etr.com/en/rates). Collect the effective date, per-kilometre rates, and fees for motorcycle, light, medium, heavy single-unit, and heavy multiple-unit vehicles.
@@ -30,6 +43,8 @@ Run `pnpm --filter @407-tolls/core test src/rates/published-rate-charts.test.ts`
 4. Add the actual dates of Ontario's statutory holidays to [`holidays.ts`](packages/core/src/rates/holidays.ts). Verify the [province's statutory holiday list](https://www.ontario.ca/document/your-guide-employment-standards-act-0/public-holidays) and the dates for the target year. Civic Holiday, Easter Monday, and Remembrance Day are outside that provincial list. Confirm any additional 407 ETR holiday-rate dates independently before adding them to the toll calendar. Verify any substitute dates against the operator's pricing policy.
 5. Check the calendar totals separately from the commute estimate. Calendar weekdays include all Mondays through Fridays. Statutory holidays may overlap with weekdays or weekends. Holiday-priced commute days depend on the selected travel days and the operator's rate calendar.
 
+6. Move the unsupported-year examples in [`og.test.ts`](packages/web/src/lib/og.test.ts) and [`quote-api/rate-year.test.ts`](packages/web/src/lib/quote-api/rate-year.test.ts) to a year that still has no schedule. They currently use 2028, so they fail once 2028 is added.
+
 ### 2028 reference
 
 2028 has **260 weekdays**, **106 weekend days**, and **9 Ontario statutory holidays**. **7** statutory holidays fall on weekdays. New Year's Day and Canada Day fall on Saturday.
@@ -51,7 +66,7 @@ Run `pnpm --filter @407-tolls/core test src/rates/published-rate-charts.test.ts`
 ## 3. Verify the calculator and rollover
 
 - Verify a hand-calculated quote for the new year. Run `pnpm turbo lint typecheck test build`. CI checks the complete rate tables against the reviewed fixtures offline.
-- With `FEATURE_UPCOMING_RATE_NOTICE` enabled, check the local app just before and just after midnight Toronto time on December 1. The notice and comparison appear when the upcoming schedule is loaded. The current estimate still uses the active rates. If a weekday window splits, check each new trip price and its change, then check that the commute range narrows as departure and return windows are selected. The December commute comparison prices the same travel days at the upcoming rates.
+- With `FEATURE_UPCOMING_RATE_NOTICE` enabled, check the local app just before and just after midnight Toronto time on December 1. The notice and comparison appear when the upcoming schedule is loaded. The current estimate still uses the active rates. If a weekday window splits, check each new trip price and its change, then check that the commute range narrows as departure and return windows are selected. The December commute comparison prices the same travel days at the upcoming rates. The January estimate uses the new year's calendar, so its total can differ from the December panel. For example, 2028 has 53 Saturdays and 2027 has 52.
 - On the calculator, confirm the December notice points to a comparison only while the current estimate shows one. Check an incomplete route, a valid route, and the page immediately after activation, when the notice disappears.
 - Keep a calculator draft open across the December notice and the activation instant. Check that each transition refreshes once and restores the draft, even with the device clock set incorrectly. Repeat with session storage unavailable and confirm the page prompts for a manual refresh. After activation, make sure the estimate uses the new rates and the restored time selections are valid for the new schedule.
 - Preview January 1 with the new schedule absent. Confirm the missing-rates warning appears with the notice flag disabled and that estimates use the last available schedule. The commute calculation currently counts travel days for the schedule used to price the quote.
@@ -67,5 +82,5 @@ Run `pnpm --filter @407-tolls/core test src/rates/published-rate-charts.test.ts`
 
 ## 5. Release
 
-- Deploy the verified schedule ahead of the published effective date. The app activates the schedule at the registered instant. After activation, spot-check a live quote and the year in its social preview metadata.
+- Deploy the verified schedule before December 1 so the notice and price panels appear on time. A later deploy still works, and they appear as soon as it is live. The app activates the schedule at the registered instant. After activation, spot-check a live quote and the year in its social preview metadata.
 - Update this checklist when a change affects rate data, rollover, quote pricing, or how the rate year is displayed.
