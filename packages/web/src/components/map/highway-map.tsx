@@ -246,47 +246,74 @@ export function HighwayMap({
       });
 
       // Hover popup with access info
-      const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
+      const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, focusAfterOpen: false, offset: 12 });
+      let dismissTimer: number | undefined;
 
-      function showPopup(e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) {
-        map.getCanvas().style.cursor = "pointer";
-        const f = e.features?.[0];
-        if (!f || f.geometry.type !== "Point") return;
-        const { onInterchangeClick, selectionTarget, entryId, exitId } = selectionRef.current;
-        let action: string | undefined;
-        if (onInterchangeClick) {
-          if (f.properties.id === entryId) action = "Remove entrance";
-          else if (f.properties.id === exitId) action = "Remove exit";
-          else action = selectionTarget === "entry" ? "Set as entrance" : "Set as exit";
-        }
-
-        popup
-          .setLngLat(f.geometry.coordinates.slice() as [number, number])
-          .setDOMContent(createInterchangePopup({
-            name: f.properties.name,
-            zone: f.properties.zone,
-            note: f.properties.note,
-            action,
-          }))
-          .addTo(map);
+      function cancelPopupDismissal() {
+        window.clearTimeout(dismissTimer);
       }
 
       function hidePopup() {
+        cancelPopupDismissal();
         map.getCanvas().style.cursor = "";
         popup.remove();
+      }
+
+      function schedulePopupDismissal() {
+        cancelPopupDismissal();
+        dismissTimer = window.setTimeout(() => {
+          if (!popup.getElement()?.matches(":hover, :focus-within")) hidePopup();
+        }, 400);
+      }
+
+      function selectInterchange(id: string) {
+        hidePopup();
+        selectionRef.current.onInterchangeClick?.(id);
+      }
+
+      map.once("remove", cancelPopupDismissal);
+
+      function showPopup(e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) {
+        cancelPopupDismissal();
+        map.getCanvas().style.cursor = "pointer";
+        const f = e.features?.[0];
+        if (!f || f.geometry.type !== "Point") return;
+        const { id, name, zone, note } = f.properties;
+        const { onInterchangeClick, selectionTarget, entryId, exitId } = selectionRef.current;
+        let label = selectionTarget === "entry" ? "Set as entrance" : "Set as exit";
+        if (id === entryId) label = "Remove entrance";
+        else if (id === exitId) label = "Remove exit";
+
+        const content = createInterchangePopup({
+          name, zone, note,
+          action: onInterchangeClick ? {
+            label,
+            kind: id === entryId || id === exitId ? "remove" : "set",
+            onSelect: () => selectInterchange(id),
+          } : undefined,
+        });
+        content.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") hidePopup();
+        });
+        content.addEventListener("focusout", schedulePopupDismissal);
+
+        popup
+          .setLngLat(f.geometry.coordinates.slice() as [number, number])
+          .setDOMContent(content)
+          .addTo(map);
+        const popupElement = popup.getElement();
+        popupElement.addEventListener("pointerenter", cancelPopupDismissal);
+        popupElement.addEventListener("pointerleave", schedulePopupDismissal);
       }
 
       // Attach hover and click to all interchange layers
       const icLayers = ["interchanges-dots", "interchanges-partial-inner"];
       for (const layerId of icLayers) {
         map.on("mouseenter", layerId, showPopup);
-        map.on("mouseleave", layerId, hidePopup);
+        map.on("mouseleave", layerId, schedulePopupDismissal);
         map.on("click", layerId, (e) => {
           const id = e.features?.[0]?.properties.id;
-          if (id) {
-            hidePopup();
-            selectionRef.current.onInterchangeClick?.(id);
-          }
+          if (id) selectInterchange(id);
         });
       }
 
