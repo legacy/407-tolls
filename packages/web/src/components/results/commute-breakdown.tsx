@@ -7,7 +7,7 @@ import { QuoteShareActions } from "../ui/quote-share-actions";
 import { formatCommuteDays } from "@/lib/format";
 import { TransponderCallout } from "../ui/transponder-callout";
 import { CommuteCostBreakdown } from "./commute-cost-breakdown";
-import { CommuteMonthlyPrices } from "./commute-monthly-prices";
+import { CommutePrices } from "./commute-prices";
 
 export function CommuteBreakdown({
   estimate,
@@ -34,14 +34,14 @@ export function CommuteBreakdown({
   timing?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  const { perMonthCents, transponderSavingsMonthCents } = estimate;
+  const { transponderSavingsMonthCents } = estimate;
   const dayLabels = formatCommuteDays(commuteDays);
   const vehicleClass = getVehicleClass({ id: vehicleClassId, rateYear: estimate.rateYear });
   const isRoundTrip = tripType === "round_trip";
 
   return (
     <Card>
-      <CardBody className="space-y-4">
+      <CardBody className="space-y-5">
         <div className={shareUrl ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2" : undefined}>
           <div className="min-w-0">
             <h3 className="text-base font-semibold text-slate-950">Commute estimate</h3>
@@ -53,9 +53,9 @@ export function CommuteBreakdown({
           {shareUrl && <QuoteShareActions url={shareUrl} />}
         </div>
 
-        <CommuteMonthlyPrices
-          currentCents={perMonthCents}
-          accountFeeCents={vehicleClassId === "motorcycle" && !hasTransponder ? vehicleClass.monthlyAccountFeeCents : undefined}
+        <CommutePrices
+          estimate={estimate}
+          accountFeeCents={hasTransponder ? 0 : vehicleClass.monthlyAccountFeeCents}
           comparison={rateComparison}
           timing={timing}
         />
