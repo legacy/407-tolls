@@ -6,7 +6,7 @@ import { QuoteShareActions } from "../ui/quote-share-actions";
 import { zoneColors } from "@/lib/design/tokens";
 import { formatDollars } from "@/lib/format";
 import { TransponderCallout } from "../ui/transponder-callout";
-import { UpcomingTripRates } from "./upcoming-rate-comparison";
+import { UpcomingTripRates } from "./upcoming-trip-rates";
 import { TripAccountFee } from "./trip-account-fee";
 
 function DirectionBadge({ direction }: { direction: string }) {

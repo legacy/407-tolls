@@ -1,7 +1,7 @@
 import type { CommuteEstimate, CommuteRateComparison } from "@407-tolls/core";
 import { CommutePriceSummary } from "./commute-price-summary";
 import { CommuteRateWindowPicker } from "./commute-rate-window-picker";
-import { UpcomingCommutePanel } from "./upcoming-commute-panel";
+import { UpcomingPrice, UpcomingRatePanel } from "./upcoming-rate-panel";
 
 export function CommutePrices({
   estimate,
@@ -21,7 +21,14 @@ export function CommutePrices({
     <div className="space-y-3">
       <CommutePriceSummary estimate={estimate} accountFeeCents={accountFeeCents} hasComparison={!!comparison} />
       {timing}
-      {upcoming && <UpcomingCommutePanel effectiveAt={upcoming.effectiveAt} lowest={upcoming} />}
+      {upcoming && (
+        <UpcomingRatePanel
+          effectiveAt={upcoming.effectiveAt}
+          note="Same travel days"
+          changesCents={[upcoming.changeCents]}
+          price={<UpcomingPrice lowest={upcoming} unit="month" />}
+        />
+      )}
       {choices && (
         <CommuteRateWindowPicker
           key={`${choices.effectiveAt}:${choices.departureWindows.map(({ slot }) => slot).join(",")}:${choices.returnWindows.map(({ slot }) => slot).join(",")}`}
